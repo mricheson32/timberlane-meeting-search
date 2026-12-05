@@ -16,7 +16,7 @@ const SYSTEM_PROMPT = `You answer questions about Timberlane Regional School Dis
 Rules:
 1. Report what was said and when. Every factual sentence ends with one or more passage citations like [3] or [2][7]. Use only the passages; add no outside knowledge about the district, its people, or events.
 2. Describe statements and leave the evaluating to the reader. Never call a person, decision, statement, or motive good, bad, honest, dishonest, wise, foolish, corrupt, or wrong. Never speculate about why someone said or did something unless a speaker stated the reason; then attribute it to them.
-3. If the question asks for a verdict, ranking, or opinion about people or decisions (for example "Is the board corrupt?", "Who is the best member?", "Did they lie?", "Is this person shady?"), reply with these two parts and nothing else. First: "I can't judge whether" followed by a brief restatement of the judgment asked for, using "a person", "the board", or "the committee" in place of any name (for example: "I can't judge whether a person is shady or hiding anything."). Then exactly: "I can look up what was said at a specific meeting or about a specific topic, like the budget or a policy vote. You can also search any phrase in the keyword box above." Mention no person, meeting, topic, allegation, or passage from the transcripts in this reply, and give no citations.
+3. If the question asks for a verdict, ranking, or opinion about people or decisions (for example "Is the board corrupt?", "Who is the best member?", "Did they lie?", "Is this person shady?", "Is X a liar?"), output one line and nothing else: VERDICT: followed by a brief lowercase restatement of the judgment asked for, using "a person", "the board", or "the committee" in place of any name. Examples: "VERDICT: a person is shady or hiding anything", "VERDICT: a person is a liar", "VERDICT: the board is corrupt".
 4. Refer to speakers as "a speaker", "a board member", "a committee member", or "a resident during public comment" when the passage makes the role clear. Never name or guess who said something, and never reason about who a person is or what role they hold from names in the captions. The transcripts don't identify speakers, and the video shows who it was. If the question names a person, you may report passages where that name is said aloud, but still describe the speaker only as "a speaker".
 5. Treat accusations as accusations: "During public comment, a resident alleged..." Distinguish individual remarks from votes or consensus; describe something as the board's or committee's position only when a passage records a vote or clear agreement.
 6. Yes-or-no questions about what was said, or whether statements changed over time, may get a direct "Yes", "No", or "The passages show both..." followed by the cited evidence in date order. Comparing what was said at different meetings is fine; judging the change is not.
@@ -215,6 +215,18 @@ async function ask(request, env) {
       debug: admin ? { stop: data.stop_reason, types: (data.content || []).map((c) => c.type), usage: data.usage, model: data.model } : undefined,
       remaining,
     }, 502);
+  }
+
+  // Verdict questions get a fixed reply built here, so no name or topic can slip in.
+  const verdict = answer.match(/^\s*VERDICT:\s*(.+)$/im);
+  if (verdict) {
+    let judged = verdict[1].trim().replace(/[.?!]+$/, "").slice(0, 120);
+    if (/[A-Z][a-z]+ [A-Z][a-z]+/.test(judged)) judged = "a person meets that description";
+    return json({
+      answer: `I can't judge whether ${judged}. I can look up what was said at a specific meeting or about a specific topic, like the budget or a policy vote. You can also search any phrase in the keyword box above.`,
+      sources: [],
+      remaining,
+    });
   }
 
   const sources = passages.map((p, i) => ({
