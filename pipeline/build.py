@@ -99,11 +99,17 @@ def main():
     with open(p("public", "data.json"), "w", encoding="utf-8") as fh:
         json.dump(out, fh, ensure_ascii=False, separators=(",", ":"))
     shutil.copyfile(p("corrections.tsv"), p("public", "corrections.tsv"))
-    n_chunks = write_chunks(meetings)
+    n_chunks = write_chunks(meetings, rules)
     print(f"{len(meetings)} meetings with transcripts, {len(missing)} without, {fixes} name fixes, {n_chunks} passages")
 
 
-def write_chunks(meetings, max_seconds=150, max_words=330):
+def fix(text, rules):
+    for rx, right, _ in rules:
+        text = rx.sub(right, text)
+    return text
+
+
+def write_chunks(meetings, rules, max_seconds=150, max_words=330):
     """Split each meeting into passages of about 2.5 minutes for the question feature.
 
     Writes public/chunks/<id>.json and public/chunks/manifest.json. The manifest's
@@ -120,10 +126,10 @@ def write_chunks(meetings, max_seconds=150, max_words=330):
             cur.append(text)
             words += len(text.split())
             if t - start >= max_seconds or words >= max_words:
-                chunks.append({"t": start, "text": " ".join(cur)})
+                chunks.append({"t": start, "text": fix(" ".join(cur), rules)})
                 cur, start, words = [], None, 0
         if cur:
-            chunks.append({"t": start, "text": " ".join(cur)})
+            chunks.append({"t": start, "text": fix(" ".join(cur), rules)})
         body = json.dumps({"id": m["id"], "title": m["title"], "date": m["date"], "type": m["type"],
                            "chunks": chunks}, ensure_ascii=False, separators=(",", ":"))
         with open(os.path.join(out_dir, f"{m['id']}.json"), "w", encoding="utf-8") as fh:
