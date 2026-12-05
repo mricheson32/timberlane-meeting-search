@@ -151,7 +151,7 @@ footer summary{cursor:pointer;color:var(--maroon);font-weight:600;min-height:36p
   <details id="corr"><summary>See every name correction</summary><p class="ctx">Loading…</p></details>
 
   <h3>How answers treat judgments</h3>
-  <p>These rules apply to the whole archive and will govern the question feature when it launches:</p>
+  <p>These rules apply to the whole archive and to every answer from Ask anything:</p>
   <ul class="rules">
     <li>Answers report what was said and when, with a timestamp link for every claim.</li>
     <li>Answers describe statements and leave the evaluating to you. They never call a person, decision, or statement good, bad, honest, or wrong.</li>
@@ -315,7 +315,8 @@ fetch('corrections.tsv').then(r=>r.text()).then(t=>{
 }).catch(()=>{});
 
 // ---------- Question feature (shown with #ask until launch) ----------
-const ASK_ON=location.hash==='#ask'||document.documentElement.dataset.ask==='on';
+const ASK_ON=true;
+if(/^\/ask\/?$/.test(location.pathname)||location.hash==='#ask'){setTimeout(()=>{$('#askpanel').scrollIntoView({block:'center'});$('#askq').focus()},50)}
 if(ASK_ON){$('#askpanel').hidden=false;$('#panels').classList.add('two')}
 let adminTok=null;try{adminTok=sessionStorage.getItem('trsdAdmin')}catch(e){}
 async function askQ(){
