@@ -40,7 +40,7 @@ form button{font:600 17px "Source Sans 3",sans-serif;padding:0 22px;min-height:5
   <div class="wrap">
     <span class="test">Private test version</span>
     <h1>Timberlane Meeting Search</h1>
-    <p>An independent community project, run separately from Timberlane Regional School District and TRSD.TV. Search what was said at School Board, Budget Committee, public hearing and Deliberative Session meetings from December 2024 to December 2026. Every result links to that moment in the video.</p>
+    <p>An independent community project, run separately from Timberlane Regional School District and TRSD.TV. Search what was said at School Board, Budget Committee, public hearing and Deliberative Session meetings from <span id="range">December 2024 to December 2026</span>. Every result links to that moment in the video.</p>
     <form id="f" role="search">
       <label for="q" style="position:absolute;left:-9999px">Search the transcripts</label>
       <input id="q" type="search" placeholder="Try: articles of agreement" autocomplete="off" disabled>
@@ -118,13 +118,8 @@ footer summary{cursor:pointer;color:var(--maroon);font-weight:600;min-height:36p
   <p>Every search result has a "Report a problem" link that fills in the meeting and line for you. For anything else, like a missing meeting or a search that came up short, <a href="https://docs.google.com/forms/d/e/1FAIpQLSfdlg40soyp8ZwlStw0mRoamay622hCr4kfUSCYJfhtDozPXQ/viewform" target="_blank" rel="noopener">use the report form</a>.</p>
 
   <h3>Meetings without transcripts</h3>
-  <p>These four meetings have no captions, so search can't reach them:</p>
-  <ul>
-    <li><a href="https://vimeo.com/1086873983">TRSB Meeting 05/22/2025</a></li>
-    <li><a href="https://vimeo.com/1073703071">TRSB Meeting 04/17/2025</a></li>
-    <li><a href="https://vimeo.com/1071951261">TRSB Meeting 04/03/2025</a></li>
-    <li><a href="https://vimeo.com/1070128893">Budget Committee 03/27/2025</a></li>
-  </ul>
+  <p>These meetings have no captions, so search can't reach them:</p>
+  <ul id="missing"></ul>
 </footer>
 
 <script>
@@ -143,7 +138,12 @@ async function load(){
   const reader=r.body.getReader();const chunks=[];let got=0;
   for(;;){const {done,value}=await reader.read();if(done)break;chunks.push(value);got+=value.length;$('#status').textContent='Loading transcripts… '+(got/1e6).toFixed(1)+' MB';}
   const all=new Uint8Array(got);let o=0;for(const c of chunks){all.set(c,o);o+=c.length}
-  MEETINGS=JSON.parse(new TextDecoder().decode(all));
+  const DATA=JSON.parse(new TextDecoder().decode(all));
+  MEETINGS=DATA.meetings;
+  const monthYr=d=>{const [y,m]=d.split('-').map(Number);return new Date(y,m-1,1).toLocaleDateString('en-US',{month:'long',year:'numeric'})};
+  const dates=MEETINGS.map(m=>m.date).filter(Boolean).sort();
+  if(dates.length)$('#range').textContent=monthYr(dates[0])+' to '+monthYr(dates[dates.length-1]);
+  $('#missing').innerHTML=DATA.missing.length?DATA.missing.map(m=>`<li><a href="https://vimeo.com/${esc(m.id)}" target="_blank" rel="noopener">${esc(m.title)}</a></li>`).join(''):'<li>None right now.</li>';
   for(const m of MEETINGS){let pos=0;m.off=[];const parts=[];for(const [,t] of m.s){m.off.push(pos);parts.push(t);pos+=t.length+1}m.low=parts.join(' ').toLowerCase()}
   const words=MEETINGS.reduce((a,m)=>a+m.low.split(' ').length,0);
   $('#status').textContent=MEETINGS.length+' meetings, about '+(words/1e6).toFixed(1)+' million words. Search for any word or phrase.';
