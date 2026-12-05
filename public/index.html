@@ -101,6 +101,8 @@ form button,#askgo{font:600 17px "Source Sans 3",sans-serif;padding:0 22px;min-h
 .src b{display:block;font-weight:600}
 .src p{margin:4px 0 0;color:var(--muted)}
 .askerr{color:var(--maroon);font-weight:600;margin:0}
+.csvrow{margin:12px 0 0}
+.csv{font:600 15px "Source Sans 3",sans-serif;min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--paper);color:var(--maroon);cursor:pointer}
 .nudge{margin:10px 0 0;font-size:15px}
 .nudge button{font:600 15px "Source Sans 3",sans-serif;background:none;border:0;color:var(--maroon);text-decoration:underline;cursor:pointer;padding:4px 2px;min-height:36px}
 </style>
@@ -293,16 +295,28 @@ function render(){
   const counts={};for(const r of res)counts[r.m.type]=(counts[r.m.type]||0)+r.hits.length;
   $('#status').textContent='';
   const s=$('#summary');s.hidden=false;
-  if(!total){s.innerHTML=`<h2>No exact matches for “${esc(q)}”</h2><p>${last.close.length?'Close matches with similar wording are below. ':''}The captions may have misheard it. Try a shorter phrase or a single key word.</p>`+nudge(q);$('#results').innerHTML=closeHtml();return}
+  if(!total){s.innerHTML=`<h2>No exact matches for “${esc(q)}”</h2><p>${last.close.length?'Close matches with similar wording are below. ':''}The captions may have misheard it. Try a shorter phrase or a single key word.</p>`+(last.close.length?csvBtn():'')+nudge(q);$('#results').innerHTML=closeHtml();return}
   const chrono=[...MEETINGS].sort((a,b)=>a.date<b.date?-1:1);const byId=new Map(res.map(r=>[r.m.id,r.hits.length]));
   const mx=Math.max(...byId.values());
   s.innerHTML=`<h2>${shown.toLocaleString()} mention${shown===1?'':'s'} of “${esc(q)}” in ${list.length} meeting${list.length===1?'':'s'}</h2>
   <div class="filters">${TYPES.filter(t=>t==='All'||counts[t]).map(t=>`<button class="chip" type="button" data-t="${t}" aria-pressed="${t===typeFilter}">${t} ${t==='All'?total:counts[t]}</button>`).join('')}</div>
   <div class="tl" aria-label="Mentions per meeting over time">${chrono.map(m=>byId.has(m.id)&&(typeFilter==='All'||m.type===typeFilter)?`<a href="#m${esc(m.id)}" title="${esc(m.title)}: ${byId.get(m.id)}" style="height:${Math.max(6,byId.get(m.id)/mx*100)}%"></a>`:'<span></span>').join('')}</div>
-  <div class="tlx"><span>${fmtDate(chrono[0].date)}</span><span>Mentions per meeting</span><span>${fmtDate(chrono[chrono.length-1].date)}</span></div>`+nudge(q);
+  <div class="tlx"><span>${fmtDate(chrono[0].date)}</span><span>Mentions per meeting</span><span>${fmtDate(chrono[chrono.length-1].date)}</span></div>`+csvBtn()+nudge(q);
   $('#results').innerHTML=list.map(({m,hits})=>`<article class="mtg" id="m${esc(m.id)}"><header><h3><a href="https://vimeo.com/${esc(m.id)}" target="_blank" rel="noopener">${esc(m.title)}</a></h3><span class="meta">${esc(m.type)} · ${hits.length} mention${hits.length===1?'':'s'}</span></header>
   ${hits.slice(0,MAX_SHOW).map(i=>hitHtml(m,i,CTX,rx)).join('')}
   ${hits.length>MAX_SHOW?`<button class="showall" type="button" data-m="${esc(m.id)}">Show all ${hits.length} mentions</button>`:''}</article>`).join('')+closeHtml();
+}
+function csvBtn(){return `<p class="csvrow"><button type="button" class="csv">Download these results (CSV, opens in Excel)</button></p>`}
+function downloadCsv(){
+  const {q,res}=last;const rows=[['Match','Meeting date','Meeting','Type','Time','Video link','What was said']];
+  const cell=v=>{v=String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  const add=(kind,m,i)=>{const [t,text]=m.s[i];rows.push([kind,m.date,m.title,m.type,fmt(t),`https://vimeo.com/${m.id}#t=${t}s`,text])};
+  for(const r of res.filter(r=>typeFilter==='All'||r.m.type===typeFilter))for(const i of r.hits)add('Exact',r.m,i);
+  for(const h of (last.close||[]).filter(h=>typeFilter==='All'||h.m.type===typeFilter))add('Close',h.m,h.seg);
+  const csv='\ufeff'+rows.map(r=>r.map(cell).join(',')).join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  a.download='timberlane-search-'+q.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)+'.csv';
+  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
 }
 function closeHtml(){
   const hits=(last.close||[]).filter(h=>typeFilter==='All'||h.m.type===typeFilter);
@@ -314,6 +328,7 @@ function closeHtml(){
 $('#f').addEventListener('submit',e=>{e.preventDefault();const q=$('#q').value.trim();if(q)search(q)});
 document.addEventListener('click',e=>{
   const tip=e.target.closest('.tips button');if(tip&&!$('#q').disabled){$('#q').value=tip.dataset.q;search(tip.dataset.q);return}
+  if(e.target.closest('.csv')){downloadCsv();return}
   const ta=e.target.closest('.toask');if(ta){$('#askq').value=last.q;$('#askpanel').scrollIntoView({behavior:'smooth',block:'center'});$('#askq').focus();return}
   const chip=e.target.closest('.chip');if(chip){typeFilter=chip.dataset.t;render();return}
   const more=e.target.closest('.more');if(more){const h=more.closest('.hit');const m=MEETINGS.find(x=>x.id===h.dataset.m);h.outerHTML=hitHtml(m,+h.dataset.i,MORE,h.closest('.close')?last.closeRx:last.rx).replace('Show more context','Show even more');return}
