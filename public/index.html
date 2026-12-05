@@ -60,6 +60,35 @@ form button{font:600 17px "Source Sans 3",sans-serif;padding:0 22px;min-height:5
 .tlx{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
 </style>
 <main class="wrap">
+<style>
+#ask{background:var(--paper);border:1px solid var(--line);border-left:5px solid var(--maroon);border-radius:10px;padding:18px 20px;margin:22px 0 4px}
+#ask h2{font-size:26px;margin:0 0 4px}
+#ask .sub{margin:0 0 12px;color:var(--muted);font-size:15px}
+#askq{width:100%;font:inherit;font-size:17px;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:84px;resize:vertical}
+#askq:focus{outline:3px solid #ffd35c;outline-offset:1px}
+.askrow{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:10px}
+#askgo{font:600 16px "Source Sans 3",sans-serif;min-height:46px;padding:0 20px;border-radius:8px;border:0;background:var(--maroon);color:var(--bg);cursor:pointer}
+#askgo:disabled{opacity:.6;cursor:wait}
+#askleft{font-size:14px;color:var(--muted)}
+#askout{margin-top:16px}
+.ans{font-size:17px;line-height:1.6;white-space:pre-wrap;margin:0 0 6px}
+.ans a{font-weight:600;text-decoration:none;font-size:14px;vertical-align:1px;padding:0 1px}
+.ailabel{font-size:13px;color:var(--muted);margin:10px 0 0}
+.srcs{margin-top:10px}
+.srcs summary{cursor:pointer;color:var(--maroon);font-weight:600;min-height:36px;display:list-item}
+.src{padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+.src b{display:block;font-weight:600}
+.src p{margin:4px 0 0;color:var(--muted)}
+.askerr{color:var(--maroon);font-weight:600}
+</style>
+<section id="ask" hidden aria-labelledby="askh">
+  <h2 id="askh">Ask a question</h2>
+  <p class="sub">Answers come only from the meeting transcripts, with a link to every moment they cite. They describe what was said and never judge it. <span id="askleft"></span></p>
+  <label for="askq" style="position:absolute;left:-9999px">Your question</label>
+  <textarea id="askq" maxlength="300" placeholder="For example: Have statements about the Budget Committee's role changed over time?"></textarea>
+  <div class="askrow"><button id="askgo" type="button">Ask</button><span id="askstate" role="status"></span></div>
+  <div id="askout"></div>
+</section>
   <div class="status" id="status">Loading transcripts…</div>
   <section class="summary" id="summary" hidden></section>
   <section id="results"></section>
@@ -210,6 +239,32 @@ fetch('corrections.tsv').then(r=>r.text()).then(t=>{
   const rows=t.split('\n').filter(l=>l&&!l.startsWith('#')&&l.includes('\t')).map(l=>l.split('\t'));
   $('#corr').innerHTML='<summary>See every name correction ('+rows.length+')</summary><ul class="corr">'+rows.map(([a,b])=>'<li>“'+esc(a)+'” → '+esc(b)+'</li>').join('')+'</ul>';
 }).catch(()=>{});
+
+// ---------- Question feature (shown with #ask until launch) ----------
+const ASK_ON=location.hash==='#ask'||document.documentElement.dataset.ask==='on';
+if(ASK_ON)$('#ask').hidden=false;
+let adminTok=null;try{adminTok=sessionStorage.getItem('trsdAdmin')}catch(e){}
+async function askQ(){
+  const q=$('#askq').value.trim();if(q.length<4)return;
+  const go=$('#askgo');go.disabled=true;$('#askstate').textContent='Reading the transcripts…';$('#askout').innerHTML='';
+  try{
+    const h={'content-type':'application/json'};if(adminTok)h.authorization='Bearer '+adminTok;
+    const r=await fetch('/api/ask',{method:'POST',headers:h,body:JSON.stringify({question:q})});
+    const d=await r.json();
+    if(d.remaining!=null)$('#askleft').textContent=d.remaining+' question'+(d.remaining===1?'':'s')+' left today.';
+    if(!r.ok){$('#askout').innerHTML='<p class="askerr">'+esc(d.error||'Something went wrong.')+'</p>';return}
+    const byN=new Map(d.sources.map(s=>[s.n,s]));
+    const used=new Set();
+    const html=esc(d.answer).replace(/\[(\d+)\]/g,(m,n)=>{const s=byN.get(+n);if(!s)return '';used.add(+n);
+      return `<a href="${esc(s.url)}" target="_blank" rel="noopener" title="${esc(s.title)} at ${fmt(s.t)}">[${fmtDate(s.date)}, ${fmt(s.t)}]</a>`});
+    const cited=d.sources.filter(s=>used.has(s.n));
+    $('#askout').innerHTML=`<p class="ans">${html}</p><p class="ailabel">AI-generated summary of meeting transcripts. Check it against the linked video, the official record.</p>`+
+      (cited.length?`<details class="srcs"><summary>See the ${cited.length} cited passage${cited.length===1?'':'s'}</summary>${cited.map(s=>`<div class="src"><b><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}, ${fmt(s.t)}</a></b><p>${esc(s.text.slice(0,600))}${s.text.length>600?'…':''}</p></div>`).join('')}</details>`:'');
+  }catch(e){$('#askout').innerHTML='<p class="askerr">Could not reach the question service. Keyword search still works.</p>'}
+  finally{go.disabled=false;$('#askstate').textContent=''}
+}
+$('#askgo').addEventListener('click',askQ);
+$('#askq').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();askQ()}});
 load().catch(err=>{$('#status').textContent='Could not load the transcripts: '+err.message});
 }
 </script>

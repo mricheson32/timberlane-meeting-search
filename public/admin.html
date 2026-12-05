@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Search admin</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf8f6,#1b1110);--ink:light-dark(#1d1514,#f3ebe9);--muted:light-dark(#6b5d5b,#b9a9a6);--line:light-dark(#e6dcd9,#3d2b29);--maroon:light-dark(#5a0b06,#e6a49b)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,sans-serif}
+main{max-width:640px;margin:0 auto;padding:40px 20px}
+h1{font-size:30px;margin:0 0 8px}
+p{color:var(--muted)}
+input{width:100%;font:inherit;padding:12px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--ink);margin:8px 0}
+button{font:600 16px system-ui,sans-serif;min-height:46px;padding:0 18px;border-radius:8px;border:0;background:var(--maroon);color:var(--bg);cursor:pointer;margin:6px 8px 6px 0}
+button:disabled{opacity:.5}
+.bar{height:12px;border-radius:6px;background:var(--line);overflow:hidden;margin:14px 0 6px}
+.bar i{display:block;height:100%;width:0;background:var(--maroon)}
+#log{font:14px/1.5 ui-monospace,monospace;white-space:pre-wrap;color:var(--muted);max-height:300px;overflow:auto}
+</style>
+</head>
+<body>
+<main>
+  <h1>Search admin</h1>
+  <p>Enter the ADMIN_TOKEN you saved in Cloudflare. It stays in this browser tab only.</p>
+  <label for="tok" style="position:absolute;left:-9999px">Admin token</label>
+  <input id="tok" type="password" autocomplete="off" placeholder="Admin token">
+  <div>
+    <button id="check" type="button">Check status</button>
+    <button id="run" type="button">Load all meetings into the index</button>
+    <button id="test" type="button">Open the site with the question box</button>
+  </div>
+  <div class="bar"><i id="fill"></i></div>
+  <div id="state"></div>
+  <div id="log"></div>
+</main>
+<script>
+{
+const $=s=>document.querySelector(s);
+const log=t=>{$('#log').textContent=t+'\n'+$('#log').textContent};
+try{const t=sessionStorage.getItem('trsdAdmin');if(t)$('#tok').value=t}catch(e){}
+const tok=()=>{const t=$('#tok').value.trim();try{sessionStorage.setItem('trsdAdmin',t)}catch(e){}return t};
+async function api(path,body){
+  const r=await fetch(path,{method:body?'POST':'GET',headers:{authorization:'Bearer '+tok(),'content-type':'application/json'},body:body?JSON.stringify(body):undefined});
+  const d=await r.json().catch(()=>({error:'Bad response ('+r.status+')'}));
+  if(!r.ok)throw new Error(d.error||('Error '+r.status));
+  return d;
+}
+async function status(){
+  const d=await api('/api/admin/status');
+  $('#state').textContent=d.current+' of '+d.total+' meetings indexed and current.';
+  $('#fill').style.width=(d.current/d.total*100)+'%';
+  return d;
+}
+$('#check').addEventListener('click',()=>status().catch(e=>log('Error: '+e.message)));
+$('#run').addEventListener('click',async()=>{
+  $('#run').disabled=true;
+  try{
+    const d=await status();
+    const todo=d.rows.filter(r=>!r.current);
+    if(!todo.length)log('Everything is already indexed.');
+    for(const [i,r] of todo.entries()){
+      let ok=false;
+      for(let tries=0;tries<3&&!ok;tries++){
+        try{const x=await api('/api/admin/index',{id:r.id});log(`Indexed ${r.id} (${x.passages} passages)`);ok=true}
+        catch(e){log(`Retrying ${r.id}: ${e.message}`);await new Promise(s=>setTimeout(s,2000))}
+      }
+      if(!ok)log(`Skipped ${r.id}. Run again later to retry.`);
+      $('#state').textContent=`Working: ${i+1} of ${todo.length}`;
+    }
+    await status();log('Done.');
+  }catch(e){log('Error: '+e.message)}
+  finally{$('#run').disabled=false}
+});
+$('#test').addEventListener('click',()=>{tok();location.href='/#ask'});
+}
+</script>
+</body>
+</html>

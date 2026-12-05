@@ -6,6 +6,7 @@ applies the name fixes in corrections.tsv, and writes public/data.json plus a
 copy of corrections.tsv for the site. Changes nothing except name spellings.
 """
 import glob
+import hashlib
 import html
 import json
 import os
@@ -98,7 +99,41 @@ def main():
     with open(p("public", "data.json"), "w", encoding="utf-8") as fh:
         json.dump(out, fh, ensure_ascii=False, separators=(",", ":"))
     shutil.copyfile(p("corrections.tsv"), p("public", "corrections.tsv"))
-    print(f"{len(meetings)} meetings with transcripts, {len(missing)} without, {fixes} name fixes")
+    n_chunks = write_chunks(meetings)
+    print(f"{len(meetings)} meetings with transcripts, {len(missing)} without, {fixes} name fixes, {n_chunks} passages")
+
+
+def write_chunks(meetings, max_seconds=150, max_words=330):
+    """Split each meeting into passages of about 2.5 minutes for the question feature.
+
+    Writes public/chunks/<id>.json and public/chunks/manifest.json. The manifest's
+    hash changes whenever a meeting's text changes, so the index refreshes it.
+    """
+    out_dir = p("public", "chunks")
+    os.makedirs(out_dir, exist_ok=True)
+    manifest, total = [], 0
+    for m in meetings:
+        chunks, cur, start, words = [], [], None, 0
+        for t, text in m["s"]:
+            if start is None:
+                start = t
+            cur.append(text)
+            words += len(text.split())
+            if t - start >= max_seconds or words >= max_words:
+                chunks.append({"t": start, "text": " ".join(cur)})
+                cur, start, words = [], None, 0
+        if cur:
+            chunks.append({"t": start, "text": " ".join(cur)})
+        body = json.dumps({"id": m["id"], "title": m["title"], "date": m["date"], "type": m["type"],
+                           "chunks": chunks}, ensure_ascii=False, separators=(",", ":"))
+        with open(os.path.join(out_dir, f"{m['id']}.json"), "w", encoding="utf-8") as fh:
+            fh.write(body)
+        manifest.append({"id": m["id"], "n": len(chunks),
+                         "hash": hashlib.sha1(body.encode("utf-8")).hexdigest()[:12]})
+        total += len(chunks)
+    with open(os.path.join(out_dir, "manifest.json"), "w", encoding="utf-8") as fh:
+        json.dump(manifest, fh, separators=(",", ":"))
+    return total
 
 
 if __name__ == "__main__":
