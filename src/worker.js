@@ -166,7 +166,7 @@ async function ask(request, env) {
     },
     body: JSON.stringify({
       model: env.MODEL || "claude-haiku-5-5",
-      max_tokens: 700,
+      max_tokens: 4000,
       system: SYSTEM_PROMPT,
       messages: [
         {
@@ -183,6 +183,14 @@ async function ask(request, env) {
   }
   const data = await r.json();
   const answer = (data.content || []).filter((c) => c.type === "text").map((c) => c.text).join("\n").trim();
+  if (!answer) {
+    console.log("Empty answer", JSON.stringify({ stop: data.stop_reason, types: (data.content || []).map((c) => c.type), usage: data.usage }));
+    return json({
+      error: "The question service returned no answer. Try again, or rephrase the question.",
+      debug: admin ? { stop: data.stop_reason, types: (data.content || []).map((c) => c.type), usage: data.usage, model: data.model } : undefined,
+      remaining,
+    }, 502);
+  }
 
   const sources = passages.map((p, i) => ({
     n: i + 1,
