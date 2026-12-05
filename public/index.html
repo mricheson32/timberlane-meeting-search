@@ -255,7 +255,7 @@ async function askQ(){
     if(!r.ok){$('#askout').innerHTML='<p class="askerr">'+esc(d.error||'Something went wrong.')+'</p>';return}
     const byN=new Map(d.sources.map(s=>[s.n,s]));
     const used=new Set();
-    const html=esc(d.answer).replace(/\[(\d+)\]/g,(m,n)=>{const s=byN.get(+n);if(!s)return '';used.add(+n);
+    const html=esc(d.answer).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^#+\s*/gm,'').replace(/\[(\d+)\]/g,(m,n)=>{const s=byN.get(+n);if(!s)return '';used.add(+n);
       return `<a href="${esc(s.url)}" target="_blank" rel="noopener" title="${esc(s.title)} at ${fmt(s.t)}">[${fmtDate(s.date)}, ${fmt(s.t)}]</a>`});
     const cited=d.sources.filter(s=>used.has(s.n));
     $('#askout').innerHTML=`<p class="ans">${html}</p><p class="ailabel">AI-generated summary of meeting transcripts. Check it against the linked video, the official record.</p>`+
