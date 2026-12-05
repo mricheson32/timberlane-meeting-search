@@ -7,7 +7,7 @@
 // Everything else is served from ./public.
 
 const EMBED_MODEL = "@cf/baai/bge-small-en-v1.5";
-const DAILY_LIMIT = 5;
+const DAILY_LIMIT = 3;
 const TOP_K = 20;
 const MAX_QUESTION = 300;
 

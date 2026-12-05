@@ -25,26 +25,53 @@ a{color:var(--maroon)}
 <body>
 
 <style>
-header{background:var(--band);color:#fff;padding:clamp(28px,5vw,56px) 0 clamp(24px,4vw,40px)}
+header{background:var(--band);color:#fff;padding:clamp(28px,5vw,52px) 0 clamp(24px,4vw,40px)}
 header h1{font-size:clamp(32px,6vw,52px)}
-header p{margin:10px 0 0;color:#e9d3cf;max-width:62ch}
-form{margin-top:24px;display:flex;gap:8px;flex-wrap:wrap}
-#q{flex:1 1 260px;font:inherit;font-size:18px;padding:14px 16px;border-radius:8px;border:0;min-height:52px;color:#1d1514;background:#fff}
-#q:focus,button:focus-visible,.chip:focus-visible,a:focus-visible{outline:3px solid #ffd35c;outline-offset:2px}
-form button{font:600 17px "Source Sans 3",sans-serif;padding:0 22px;min-height:52px;border-radius:8px;border:0;background:#ffd35c;color:#3a0a06;cursor:pointer}
+header .lede{margin:10px 0 0;color:#e9d3cf;max-width:70ch}
+.panels{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:26px}
+.panels.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:760px){.panels.two{grid-template-columns:minmax(0,1fr)}}
+.panel{background:#ffffff12;border:1px solid #ffffff24;border-radius:12px;padding:18px 18px 16px;display:flex;flex-direction:column}
+.panel h2{font-size:clamp(22px,3vw,27px);color:#fff}
+.panel .how{margin:6px 0 0;color:#e9d3cf;font-size:15.5px;line-height:1.45}
+.limit{display:inline-block;margin-top:8px;font:600 13px "Source Sans 3",sans-serif;color:#3a0a06;background:#ffd35c;border-radius:99px;padding:2px 10px}
+.limit.soft{background:#ffffff26;color:#fff}
+form{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap}
+#q{flex:1 1 220px;font:inherit;font-size:18px;padding:13px 15px;border-radius:8px;border:0;min-height:52px;color:#1d1514;background:#fff}
+#askq{flex:1 1 100%;font:inherit;font-size:17px;padding:12px 15px;border-radius:8px;border:0;min-height:52px;color:#1d1514;background:#fff;resize:vertical;margin-top:14px}
+#q:focus,#askq:focus,button:focus-visible,.chip:focus-visible,a:focus-visible{outline:3px solid #ffd35c;outline-offset:2px}
+form button,#askgo{font:600 17px "Source Sans 3",sans-serif;padding:0 22px;min-height:52px;border-radius:8px;border:0;background:#ffd35c;color:#3a0a06;cursor:pointer}
+#askgo:disabled{opacity:.6;cursor:wait}
+.askrow{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:8px}
+#askstate,#askleft{font-size:14px;color:#e9d3cf}
 .tips{font-size:14px;color:#e9d3cf;margin-top:10px}
 .tips button{font:inherit;color:#fff;background:none;border:0;text-decoration:underline;cursor:pointer;padding:4px 2px;min-height:32px}
 </style>
 <header>
   <div class="wrap">
     <h1>Timberlane Meeting Search</h1>
-    <p>An independent community project, run separately from Timberlane Regional School District and TRSD.TV. Search what was said at School Board, Budget Committee, public hearing and Deliberative Session meetings from <span id="range">December 2024 to December 2026</span>. Every result links to that moment in the video.</p>
-    <form id="f" role="search">
-      <label for="q" style="position:absolute;left:-9999px">Search the transcripts</label>
-      <input id="q" type="search" placeholder="Try: articles of agreement" autocomplete="off" disabled>
-      <button id="go" type="submit" disabled>Search</button>
-    </form>
-    <div class="tips">Try: <button data-q="articles of agreement">articles of agreement</button> <button data-q="default budget">default budget</button></div>
+    <p class="lede">An independent community project, run separately from Timberlane Regional School District and TRSD.TV. It covers School Board, Budget Committee, public hearing and Deliberative Session meetings from <span id="range">December 2024 to December 2026</span>, and every result links to that moment in the video.</p>
+    <div class="panels" id="panels">
+      <section class="panel" aria-labelledby="kwh">
+        <h2 id="kwh">Search for a word or phrase</h2>
+        <p class="how">Find every time it was said in these meetings. Exact results, newest first, with a link to each moment.</p>
+        <span class="limit soft">Unlimited searches</span>
+        <form id="f" role="search">
+          <label for="q" style="position:absolute;left:-9999px">Search the transcripts</label>
+          <input id="q" type="search" placeholder="Try: articles of agreement" autocomplete="off" disabled>
+          <button id="go" type="submit" disabled>Search</button>
+        </form>
+        <div class="tips">Try: <button data-q="articles of agreement">articles of agreement</button> <button data-q="default budget">default budget</button></div>
+      </section>
+      <section class="panel" id="askpanel" hidden aria-labelledby="askh">
+        <h2 id="askh">Ask anything</h2>
+        <p class="how">Ask in plain English. Get a short answer drawn only from the transcripts, with a link to every moment it cites. Answers describe what was said and never judge it.</p>
+        <span class="limit">3 questions per day</span>
+        <label for="askq" style="position:absolute;left:-9999px">Your question</label>
+        <textarea id="askq" rows="2" maxlength="300" placeholder="Example: Have statements about the Budget Committee's role changed?"></textarea>
+        <div class="askrow"><button id="askgo" type="button">Ask</button><span id="askstate" role="status"></span><span id="askleft"></span></div>
+      </section>
+    </div>
   </div>
 </header>
 
@@ -61,16 +88,10 @@ form button{font:600 17px "Source Sans 3",sans-serif;padding:0 22px;min-height:5
 </style>
 <main class="wrap">
 <style>
-#ask{background:var(--paper);border:1px solid var(--line);border-left:5px solid var(--maroon);border-radius:10px;padding:18px 20px;margin:22px 0 4px}
-#ask h2{font-size:26px;margin:0 0 4px}
-#ask .sub{margin:0 0 12px;color:var(--muted);font-size:15px}
-#askq{width:100%;font:inherit;font-size:17px;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:84px;resize:vertical}
-#askq:focus{outline:3px solid #ffd35c;outline-offset:1px}
-.askrow{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:10px}
-#askgo{font:600 16px "Source Sans 3",sans-serif;min-height:46px;padding:0 20px;border-radius:8px;border:0;background:var(--maroon);color:var(--bg);cursor:pointer}
-#askgo:disabled{opacity:.6;cursor:wait}
-#askleft{font-size:14px;color:var(--muted)}
-#askout{margin-top:16px}
+#askout:empty{display:none}
+#askout{background:var(--paper);border:1px solid var(--line);border-left:5px solid var(--maroon);border-radius:10px;padding:18px 20px;margin:24px 0 4px}
+#askout h2{font-size:24px;margin:0 0 8px}
+.askedq{color:var(--muted);font-size:15px;margin:0 0 10px}
 .ans{font-size:17px;line-height:1.6;white-space:pre-wrap;margin:0 0 6px}
 .ans a{font-weight:600;text-decoration:none;font-size:14px;vertical-align:1px;padding:0 1px}
 .ailabel{font-size:13px;color:var(--muted);margin:10px 0 0}
@@ -79,16 +100,11 @@ form button{font:600 17px "Source Sans 3",sans-serif;padding:0 22px;min-height:5
 .src{padding:10px 0;border-top:1px solid var(--line);font-size:15px}
 .src b{display:block;font-weight:600}
 .src p{margin:4px 0 0;color:var(--muted)}
-.askerr{color:var(--maroon);font-weight:600}
+.askerr{color:var(--maroon);font-weight:600;margin:0}
+.nudge{margin:10px 0 0;font-size:15px}
+.nudge button{font:600 15px "Source Sans 3",sans-serif;background:none;border:0;color:var(--maroon);text-decoration:underline;cursor:pointer;padding:4px 2px;min-height:36px}
 </style>
-<section id="ask" hidden aria-labelledby="askh">
-  <h2 id="askh">Ask a question</h2>
-  <p class="sub">Answers come only from the meeting transcripts, with a link to every moment they cite. They describe what was said and never judge it. <span id="askleft"></span></p>
-  <label for="askq" style="position:absolute;left:-9999px">Your question</label>
-  <textarea id="askq" maxlength="300" placeholder="For example: Have statements about the Budget Committee's role changed over time?"></textarea>
-  <div class="askrow"><button id="askgo" type="button">Ask</button><span id="askstate" role="status"></span></div>
-  <div id="askout"></div>
-</section>
+<div id="askout" aria-live="polite"></div>
   <div class="status" id="status">Loading transcripts…</div>
   <section class="summary" id="summary" hidden></section>
   <section id="results"></section>
@@ -190,6 +206,7 @@ function segAt(off,p){let lo=0,hi=off.length-1;while(lo<hi){const mid=(lo+hi+1)>
 
 function search(q){
   const rx=buildRx(q);if(!rx)return;
+  $('#askout').innerHTML='';
   const res=[];let total=0;
   for(const m of MEETINGS){
     const hits=[];let mt;rx.lastIndex=0;const seen=new Set();
@@ -254,6 +271,11 @@ function hitHtml(m,i,ctx,rx){
   return `<div class="hit" data-m="${esc(m.id)}" data-i="${i}"><a class="ts" href="https://vimeo.com/${esc(m.id)}#t=${t}s" target="_blank" rel="noopener">${fmt(t)}</a><div><p class="txt">${html}</p><div class="acts"><button class="more" type="button">Show more context</button><a class="rep" href="${esc(rep)}" target="_blank" rel="noopener">Report a problem</a></div></div></div>`;
 }
 
+const looksLikeQ=q=>/\?\s*$/.test(q)||/^(who|what|when|where|why|how|did|does|do|has|have|is|are|was|were|can|could|should|will|would)\b/i.test(q)||q.trim().split(/\s+/).length>6;
+function nudge(q){
+  if(!ASK_ON||!looksLikeQ(q))return '';
+  return `<p class="nudge">This looks like a question. <button type="button" class="toask">Ask it in “Ask anything” for a summarized answer</button></p>`;
+}
 function render(){
   const {q,rx,res,total}=last;
   const list=res.filter(r=>typeFilter==='All'||r.m.type===typeFilter);
@@ -261,13 +283,13 @@ function render(){
   const counts={};for(const r of res)counts[r.m.type]=(counts[r.m.type]||0)+r.hits.length;
   $('#status').textContent='';
   const s=$('#summary');s.hidden=false;
-  if(!total){s.innerHTML=`<h2>No exact matches for “${esc(q)}”</h2><p>${last.close.length?'Close matches with similar wording are below. ':''}The captions may have misheard it. Try a shorter phrase or a single key word, or ask it as a question.</p>`;$('#results').innerHTML=closeHtml();return}
+  if(!total){s.innerHTML=`<h2>No exact matches for “${esc(q)}”</h2><p>${last.close.length?'Close matches with similar wording are below. ':''}The captions may have misheard it. Try a shorter phrase or a single key word.</p>`+nudge(q);$('#results').innerHTML=closeHtml();return}
   const chrono=[...MEETINGS].sort((a,b)=>a.date<b.date?-1:1);const byId=new Map(res.map(r=>[r.m.id,r.hits.length]));
   const mx=Math.max(...byId.values());
   s.innerHTML=`<h2>${shown.toLocaleString()} mention${shown===1?'':'s'} of “${esc(q)}” in ${list.length} meeting${list.length===1?'':'s'}</h2>
   <div class="filters">${TYPES.filter(t=>t==='All'||counts[t]).map(t=>`<button class="chip" type="button" data-t="${t}" aria-pressed="${t===typeFilter}">${t} ${t==='All'?total:counts[t]}</button>`).join('')}</div>
   <div class="tl" aria-label="Mentions per meeting over time">${chrono.map(m=>byId.has(m.id)&&(typeFilter==='All'||m.type===typeFilter)?`<a href="#m${esc(m.id)}" title="${esc(m.title)}: ${byId.get(m.id)}" style="height:${Math.max(6,byId.get(m.id)/mx*100)}%"></a>`:'<span></span>').join('')}</div>
-  <div class="tlx"><span>${fmtDate(chrono[0].date)}</span><span>Mentions per meeting</span><span>${fmtDate(chrono[chrono.length-1].date)}</span></div>`;
+  <div class="tlx"><span>${fmtDate(chrono[0].date)}</span><span>Mentions per meeting</span><span>${fmtDate(chrono[chrono.length-1].date)}</span></div>`+nudge(q);
   $('#results').innerHTML=list.map(({m,hits})=>`<article class="mtg" id="m${esc(m.id)}"><header><h3><a href="https://vimeo.com/${esc(m.id)}" target="_blank" rel="noopener">${esc(m.title)}</a></h3><span class="meta">${esc(m.type)} · ${hits.length} mention${hits.length===1?'':'s'}</span></header>
   ${hits.slice(0,MAX_SHOW).map(i=>hitHtml(m,i,CTX,rx)).join('')}
   ${hits.length>MAX_SHOW?`<button class="showall" type="button" data-m="${esc(m.id)}">Show all ${hits.length} mentions</button>`:''}</article>`).join('')+closeHtml();
@@ -282,6 +304,7 @@ function closeHtml(){
 $('#f').addEventListener('submit',e=>{e.preventDefault();const q=$('#q').value.trim();if(q)search(q)});
 document.addEventListener('click',e=>{
   const tip=e.target.closest('.tips button');if(tip&&!$('#q').disabled){$('#q').value=tip.dataset.q;search(tip.dataset.q);return}
+  const ta=e.target.closest('.toask');if(ta){$('#askq').value=last.q;$('#askpanel').scrollIntoView({behavior:'smooth',block:'center'});$('#askq').focus();return}
   const chip=e.target.closest('.chip');if(chip){typeFilter=chip.dataset.t;render();return}
   const more=e.target.closest('.more');if(more){const h=more.closest('.hit');const m=MEETINGS.find(x=>x.id===h.dataset.m);h.outerHTML=hitHtml(m,+h.dataset.i,MORE,h.closest('.close')?last.closeRx:last.rx).replace('Show more context','Show even more');return}
   const all=e.target.closest('.showall');if(all){const r=last.res.find(x=>x.m.id===all.dataset.m);all.insertAdjacentHTML('beforebegin',r.hits.slice(MAX_SHOW).map(i=>hitHtml(r.m,i,CTX,last.rx)).join(''));all.remove()}
@@ -293,25 +316,28 @@ fetch('corrections.tsv').then(r=>r.text()).then(t=>{
 
 // ---------- Question feature (shown with #ask until launch) ----------
 const ASK_ON=location.hash==='#ask'||document.documentElement.dataset.ask==='on';
-if(ASK_ON)$('#ask').hidden=false;
+if(ASK_ON){$('#askpanel').hidden=false;$('#panels').classList.add('two')}
 let adminTok=null;try{adminTok=sessionStorage.getItem('trsdAdmin')}catch(e){}
 async function askQ(){
   const q=$('#askq').value.trim();if(q.length<4)return;
-  const go=$('#askgo');go.disabled=true;$('#askstate').textContent='Reading the transcripts…';$('#askout').innerHTML='';
+  const go=$('#askgo');go.disabled=true;$('#askstate').textContent='Reading the transcripts…';
+  $('#summary').hidden=true;$('#results').innerHTML='';$('#status').textContent='';
+  const head=`<h2>Answer</h2><p class="askedq">You asked: “${esc(q)}”</p>`;
+  $('#askout').innerHTML=head+'<p class="ailabel">Reading the transcripts…</p>';$('#askout').scrollIntoView({behavior:'smooth',block:'start'});
   try{
     const h={'content-type':'application/json'};if(adminTok)h.authorization='Bearer '+adminTok;
     const r=await fetch('/api/ask',{method:'POST',headers:h,body:JSON.stringify({question:q})});
     const d=await r.json();
     if(d.remaining!=null)$('#askleft').textContent=d.remaining+' question'+(d.remaining===1?'':'s')+' left today.';
-    if(!r.ok){$('#askout').innerHTML='<p class="askerr">'+esc(d.error||'Something went wrong.')+'</p>';return}
+    if(!r.ok){$('#askout').innerHTML=head+'<p class="askerr">'+esc(d.error||'Something went wrong.')+'</p>';return}
     const byN=new Map(d.sources.map(s=>[s.n,s]));
     const used=new Set();
     const html=esc(d.answer).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^#+\s*/gm,'').replace(/\[(\d+)\]/g,(m,n)=>{const s=byN.get(+n);if(!s)return '';used.add(+n);
       return `<a href="${esc(s.url)}" target="_blank" rel="noopener" title="${esc(s.title)} at ${fmt(s.t)}">[${fmtDate(s.date)}, ${fmt(s.t)}]</a>`});
     const cited=d.sources.filter(s=>used.has(s.n));
-    $('#askout').innerHTML=`<p class="ans">${html}</p><p class="ailabel">AI-generated summary of meeting transcripts. Check it against the linked video, the official record.</p>`+
+    $('#askout').innerHTML=head+`<p class="ans">${html}</p><p class="ailabel">AI-generated summary of meeting transcripts. Check it against the linked video, the official record.</p>`+
       (cited.length?`<details class="srcs"><summary>See the ${cited.length} cited passage${cited.length===1?'':'s'}</summary>${cited.map(s=>`<div class="src"><b><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}, ${fmt(s.t)}</a></b><p>${esc(s.text.slice(0,600))}${s.text.length>600?'…':''}</p></div>`).join('')}</details>`:'');
-  }catch(e){$('#askout').innerHTML='<p class="askerr">Could not reach the question service. Keyword search still works.</p>'}
+  }catch(e){$('#askout').innerHTML=head+'<p class="askerr">Could not reach the question service. Keyword search still works.</p>'}
   finally{go.disabled=false;$('#askstate').textContent=''}
 }
 $('#askgo').addEventListener('click',askQ);
