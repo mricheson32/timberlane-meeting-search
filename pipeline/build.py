@@ -92,15 +92,60 @@ def main():
                 s[1], n = rx.subn(right, s[1])
                 fixes += n
         meetings.append({"id": vid, "title": title, "date": meeting_date(title),
-                         "type": meeting_type(title), "s": segs})
+                         "type": meeting_type(title), "s": segs,
+                         "caption_source": "uploaded captions" if "autogen" not in f else "Vimeo automatic captions"})
     meetings.sort(key=lambda m: m["date"], reverse=True)
     missing.sort(key=lambda m: m["date"], reverse=True)
-    out = {"missing": missing, "meetings": meetings}
+    site = {"missing": missing,
+            "meetings": [{k: v for k, v in m.items() if k != "caption_source"} for m in meetings]}
     with open(p("public", "data.json"), "w", encoding="utf-8") as fh:
-        json.dump(out, fh, ensure_ascii=False, separators=(",", ":"))
+        json.dump(site, fh, ensure_ascii=False, separators=(",", ":"))
+    write_export(meetings, missing)
     shutil.copyfile(p("corrections.tsv"), p("public", "corrections.tsv"))
     n_chunks = write_chunks(meetings, rules)
     print(f"{len(meetings)} meetings with transcripts, {len(missing)} without, {fixes} name fixes, {n_chunks} passages")
+
+
+SITE = "https://timberlanemeetingsearch.com"
+
+
+def stamp(t):
+    h, m, sec = t // 3600, (t % 3600) // 60, t % 60
+    return f"{h}:{m:02d}:{sec:02d}" if h else f"{m}:{sec:02d}"
+
+
+def write_export(meetings, missing):
+    """Public JSON export for other sites: public/export/meetings.json and one file per meeting."""
+    out_dir = p("public", "export", "meetings")
+    os.makedirs(out_dir, exist_ok=True)
+    index = []
+    for m in meetings:
+        vimeo = f"https://vimeo.com/{m['id']}"
+        body = {
+            "id": m["id"], "title": m["title"], "date": m["date"], "type": m["type"],
+            "vimeo_url": vimeo, "caption_source": m["caption_source"],
+            "segments": [{"start": t, "timestamp": stamp(t), "url": f"{vimeo}#t={t}s", "text": text}
+                         for t, text in m["s"]],
+        }
+        with open(os.path.join(out_dir, f"{m['id']}.json"), "w", encoding="utf-8") as fh:
+            json.dump(body, fh, ensure_ascii=False, separators=(",", ":"))
+        index.append({"id": m["id"], "title": m["title"], "date": m["date"], "type": m["type"],
+                      "vimeo_url": vimeo, "transcript_url": f"{SITE}/export/meetings/{m['id']}.json",
+                      "segments": len(m["s"]), "words": sum(len(t.split()) for _, t in m["s"])})
+    dates = sorted(m["date"] for m in meetings if m["date"])
+    doc = {
+        "version": 1,
+        "source": SITE,
+        "about": f"{SITE}/export/README.txt",
+        "coverage": {"from": dates[0] if dates else None, "through": dates[-1] if dates else None},
+        "updates": "Twice a week (Wednesday and Friday mornings, US Eastern)",
+        "corrections_url": f"{SITE}/corrections.tsv",
+        "meetings": index,
+        "without_captions": [{"id": x["id"], "title": x["title"], "date": x["date"],
+                              "vimeo_url": f"https://vimeo.com/{x['id']}"} for x in missing],
+    }
+    with open(p("public", "export", "meetings.json"), "w", encoding="utf-8") as fh:
+        json.dump(doc, fh, ensure_ascii=False, indent=1)
 
 
 def fix(text, rules):

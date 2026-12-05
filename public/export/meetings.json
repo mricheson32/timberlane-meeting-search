@@ -1,0 +1,699 @@
+{
+ "version": 1,
+ "source": "https://timberlanemeetingsearch.com",
+ "about": "https://timberlanemeetingsearch.com/export/README.txt",
+ "coverage": {
+  "from": "2024-02-01",
+  "through": "2026-12-03"
+ },
+ "updates": "Twice a week (Wednesday and Friday mornings, US Eastern)",
+ "corrections_url": "https://timberlanemeetingsearch.com/corrections.tsv",
+ "meetings": [
+  {
+   "id": "1252077025",
+   "title": "SAU Public Hearing | TRSB Meeting 12/03/2026",
+   "date": "2026-12-03",
+   "type": "Public Hearing",
+   "vimeo_url": "https://vimeo.com/1252077025",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1252077025.json",
+   "segments": 3658,
+   "words": 28835
+  },
+  {
+   "id": "1248720152",
+   "title": "Budget Committee 11/23/2026",
+   "date": "2026-11-23",
+   "type": "Budget Committee",
+   "vimeo_url": "https://vimeo.com/1248720152",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1248720152.json",
+   "segments": 4010,
+   "words": 30433
+  },
+  {
+   "id": "1248444173",
+   "title": "TRSB Meeting 11/19/2026",
+   "date": "2026-11-19",
+   "type": "School Board",
+   "vimeo_url": "https://vimeo.com/1248444173",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1248444173.json",
+   "segments": 3210,
+   "words": 24653
+  },
+  {
+   "id": "1246343411",
+   "title": "Budget Committee 11/12/2026",
+   "date": "2026-11-12",
+   "type": "Budget Committee",
+   "vimeo_url": "https://vimeo.com/1246343411",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1246343411.json",
+   "segments": 3544,
+   "words": 24713
+  },
+  {
+   "id": "1243900453",
+   "title": "TRSB Meeting 11/05/2026",
+   "date": "2026-11-05",
+   "type": "School Board",
+   "vimeo_url": "https://vimeo.com/1243900453",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1243900453.json",
+   "segments": 3002,
+   "words": 22831
+  },
+  {
+   "id": "1238224694",
+   "title": "Budget Committee 10/22/2026",
+   "date": "2026-10-22",
+   "type": "Budget Committee",
+   "vimeo_url": "https://vimeo.com/1238224694",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1238224694.json",
+   "segments": 5209,
+   "words": 37246
+  },
+  {
+   "id": "1236274788",
+   "title": "TRSB Meeting 10/15/2026",
+   "date": "2026-10-15",
+   "type": "School Board",
+   "vimeo_url": "https://vimeo.com/1236274788",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1236274788.json",
+   "segments": 3124,
+   "words": 23796
+  },
+  {
+   "id": "1234084414",
+   "title": "Budget Committee 10/08/2026",
+   "date": "2026-10-08",
+   "type": "Budget Committee",
+   "vimeo_url": "https://vimeo.com/1234084414",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1234084414.json",
+   "segments": 2180,
+   "words": 15223
+  },
+  {
+   "id": "1231800594",
+   "title": "TRSB Meeting 10/01/2026",
+   "date": "2026-10-01",
+   "type": "School Board",
+   "vimeo_url": "https://vimeo.com/1231800594",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1231800594.json",
+   "segments": 3812,
+   "words": 30149
+  },
+  {
+   "id": "1229963934",
+   "title": "Budget Committee 09/24/2026",
+   "date": "2026-09-24",
+   "type": "Budget Committee",
+   "vimeo_url": "https://vimeo.com/1229963934",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1229963934.json",
+   "segments": 3774,
+   "words": 27809
+  },
+  {
+   "id": "1227857882",
+   "title": "TRSB Meeting 09/17/2026",
+   "date": "2026-09-17",
+   "type": "School Board",
+   "vimeo_url": "https://vimeo.com/1227857882",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1227857882.json",
+   "segments": 1635,
+   "words": 15458
+  },
+  {
+   "id": "1225751994",
+   "title": "Budget Committee 09/10/2026",
+   "date": "2026-09-10",
+   "type": "Budget Committee",
+   "vimeo_url": "https://vimeo.com/1225751994",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1225751994.json",
+   "segments": 1647,
+   "words": 11231
+  },
+  {
+   "id": "1223706175",
+   "title": "TRSB Meeting 09/03/2026",
+   "date": "2026-09-03",
+   "type": "School Board",
+   "vimeo_url": "https://vimeo.com/1223706175",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1223706175.json",
+   "segments": 3838,
+   "words": 30119
+  },
+  {
+   "id": "1216717893",
+   "title": "TRSB Meeting 08/13/2026",
+   "date": "2026-08-13",
+   "type": "School Board",
+   "vimeo_url": "https://vimeo.com/1216717893",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1216717893.json",
+   "segments": 3668,
+   "words": 27489
+  },
+  {
+   "id": "1210591615",
+   "title": "TRSB Meeting 07/16/2026",
+   "date": "2026-07-16",
+   "type": "School Board",
+   "vimeo_url": "https://vimeo.com/1210591615",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1210591615.json",
+   "segments": 1983,
+   "words": 16604
+  },
+  {
+   "id": "1202584412",
+   "title": "TRSB Meeting 06/18/2026",
+   "date": "2026-06-18",
+   "type": "School Board",
+   "vimeo_url": "https://vimeo.com/1202584412",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1202584412.json",
+   "segments": 2147,
+   "words": 17699
+  },
+  {
+   "id": "1198509022",
+   "title": "TRSB Meeting 06/04/2026",
+   "date": "2026-06-04",
+   "type": "School Board",
+   "vimeo_url": "https://vimeo.com/1198509022",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1198509022.json",
+   "segments": 2388,
+   "words": 19844
+  },
+  {
+   "id": "1194506881",
+   "title": "TRSB Meeting 05/21/2026",
+   "date": "2026-05-21",
+   "type": "School Board",
+   "vimeo_url": "https://vimeo.com/1194506881",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1194506881.json",
+   "segments": 2684,
+   "words": 20729
+  },
+  {
+   "id": "1188120009",
+   "title": "TRSB Meeting 05/07/2026",
+   "date": "2026-05-07",
+   "type": "School Board",
+   "vimeo_url": "https://vimeo.com/1188120009",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1188120009.json",
+   "segments": 1736,
+   "words": 14722
+  },
+  {
+   "id": "1183873998",
+   "title": "TRSB Meeting 04/16/2026",
+   "date": "2026-04-16",
+   "type": "School Board",
+   "vimeo_url": "https://vimeo.com/1183873998",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1183873998.json",
+   "segments": 2640,
+   "words": 20488
+  },
+  {
+   "id": "1179600304",
+   "title": "TRSB Meeting 04/02/2026",
+   "date": "2026-04-02",
+   "type": "School Board",
+   "vimeo_url": "https://vimeo.com/1179600304",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1179600304.json",
+   "segments": 4377,
+   "words": 34440
+  },
+  {
+   "id": "1177421251",
+   "title": "Budget Committee 03/26/2026",
+   "date": "2026-03-26",
+   "type": "Budget Committee",
+   "vimeo_url": "https://vimeo.com/1177421251",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1177421251.json",
+   "segments": 1979,
+   "words": 13767
+  },
+  {
+   "id": "1174025312",
+   "title": "TRSB Meeting 03/19/2026",
+   "date": "2026-03-19",
+   "type": "School Board",
+   "vimeo_url": "https://vimeo.com/1174025312",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1174025312.json",
+   "segments": 3958,
+   "words": 32272
+  },
+  {
+   "id": "1170712754",
+   "title": "TRSB Meeting 03/05/2026",
+   "date": "2026-03-05",
+   "type": "School Board",
+   "vimeo_url": "https://vimeo.com/1170712754",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1170712754.json",
+   "segments": 1459,
+   "words": 12292
+  },
+  {
+   "id": "1166104316",
+   "title": "TRSB Meeting 02/19/2026",
+   "date": "2026-02-19",
+   "type": "School Board",
+   "vimeo_url": "https://vimeo.com/1166104316",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1166104316.json",
+   "segments": 2598,
+   "words": 20810
+  },
+  {
+   "id": "1157786193",
+   "title": "2026 Deliberative Session",
+   "date": "2026-02-01",
+   "type": "Deliberative Session",
+   "vimeo_url": "https://vimeo.com/1157786193",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1157786193.json",
+   "segments": 5184,
+   "words": 37200
+  },
+  {
+   "id": "1156881352",
+   "title": "TRSB Meeting 01/22/2026",
+   "date": "2026-01-22",
+   "type": "School Board",
+   "vimeo_url": "https://vimeo.com/1156881352",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1156881352.json",
+   "segments": 5104,
+   "words": 38323
+  },
+  {
+   "id": "1154813069",
+   "title": "TRSD Public Hearing 01/15/2026",
+   "date": "2026-01-15",
+   "type": "Public Hearing",
+   "vimeo_url": "https://vimeo.com/1154813069",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1154813069.json",
+   "segments": 3652,
+   "words": 26551
+  },
+  {
+   "id": "1151687553",
+   "title": "TRSB Meeting 01/08/2026",
+   "date": "2026-01-08",
+   "type": "School Board",
+   "vimeo_url": "https://vimeo.com/1151687553",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1151687553.json",
+   "segments": 2527,
+   "words": 19435
+  },
+  {
+   "id": "1146617721",
+   "title": "TRSB Meeting 12/18/2025",
+   "date": "2025-12-18",
+   "type": "School Board",
+   "vimeo_url": "https://vimeo.com/1146617721",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1146617721.json",
+   "segments": 2934,
+   "words": 22510
+  },
+  {
+   "id": "1146615886",
+   "title": "Budget Committee 12/15/2025",
+   "date": "2025-12-15",
+   "type": "Budget Committee",
+   "vimeo_url": "https://vimeo.com/1146615886",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1146615886.json",
+   "segments": 964,
+   "words": 6596
+  },
+  {
+   "id": "1142193468",
+   "title": "Budget Committee / TRSB Joint Meeting 12/11/2025",
+   "date": "2025-12-11",
+   "type": "Joint Meeting",
+   "vimeo_url": "https://vimeo.com/1142193468",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1142193468.json",
+   "segments": 4211,
+   "words": 32521
+  },
+  {
+   "id": "1142193042",
+   "title": "TRSB Meeting 12/04/2025",
+   "date": "2025-12-04",
+   "type": "School Board",
+   "vimeo_url": "https://vimeo.com/1142193042",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1142193042.json",
+   "segments": 2802,
+   "words": 22258
+  },
+  {
+   "id": "1140134677",
+   "title": "Budget Committee 11/24/2025",
+   "date": "2025-11-24",
+   "type": "Budget Committee",
+   "vimeo_url": "https://vimeo.com/1140134677",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1140134677.json",
+   "segments": 1803,
+   "words": 13984
+  },
+  {
+   "id": "1138648760",
+   "title": "TRSB Meeting 11/20/2025",
+   "date": "2025-11-20",
+   "type": "School Board",
+   "vimeo_url": "https://vimeo.com/1138648760",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1138648760.json",
+   "segments": 3738,
+   "words": 29981
+  },
+  {
+   "id": "1136275859",
+   "title": "Budget Committee 11/13/2025",
+   "date": "2025-11-13",
+   "type": "Budget Committee",
+   "vimeo_url": "https://vimeo.com/1136275859",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1136275859.json",
+   "segments": 2140,
+   "words": 15577
+  },
+  {
+   "id": "1134391321",
+   "title": "TRSB Meeting 11/06/2025",
+   "date": "2025-11-06",
+   "type": "School Board",
+   "vimeo_url": "https://vimeo.com/1134391321",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1134391321.json",
+   "segments": 2766,
+   "words": 21208
+  },
+  {
+   "id": "1130004559",
+   "title": "Budget Committee 10/23/2025",
+   "date": "2025-10-23",
+   "type": "Budget Committee",
+   "vimeo_url": "https://vimeo.com/1130004559",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1130004559.json",
+   "segments": 2109,
+   "words": 15400
+  },
+  {
+   "id": "1128031679",
+   "title": "TRSB Meeting 10/16/2025",
+   "date": "2025-10-16",
+   "type": "School Board",
+   "vimeo_url": "https://vimeo.com/1128031679",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1128031679.json",
+   "segments": 3772,
+   "words": 28397
+  },
+  {
+   "id": "1125950152",
+   "title": "Budget Committee 10/09/2025",
+   "date": "2025-10-09",
+   "type": "Budget Committee",
+   "vimeo_url": "https://vimeo.com/1125950152",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1125950152.json",
+   "segments": 1851,
+   "words": 13693
+  },
+  {
+   "id": "1123974772",
+   "title": "TRSB Meeting 10/02/2025",
+   "date": "2025-10-02",
+   "type": "School Board",
+   "vimeo_url": "https://vimeo.com/1123974772",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1123974772.json",
+   "segments": 2606,
+   "words": 20342
+  },
+  {
+   "id": "1121048218",
+   "title": "Budget Committee 09/25/2025",
+   "date": "2025-09-25",
+   "type": "Budget Committee",
+   "vimeo_url": "https://vimeo.com/1121048218",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1121048218.json",
+   "segments": 951,
+   "words": 6977
+  },
+  {
+   "id": "1119880587",
+   "title": "TRSB Meeting 09/18/2025",
+   "date": "2025-09-18",
+   "type": "School Board",
+   "vimeo_url": "https://vimeo.com/1119880587",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1119880587.json",
+   "segments": 2294,
+   "words": 17311
+  },
+  {
+   "id": "1117564478",
+   "title": "Budget Committee 09/11/2025",
+   "date": "2025-09-11",
+   "type": "Budget Committee",
+   "vimeo_url": "https://vimeo.com/1117564478",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1117564478.json",
+   "segments": 2225,
+   "words": 16415
+  },
+  {
+   "id": "1115942254",
+   "title": "TRSB Meeting 09/04/2025",
+   "date": "2025-09-04",
+   "type": "School Board",
+   "vimeo_url": "https://vimeo.com/1115942254",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1115942254.json",
+   "segments": 2123,
+   "words": 16096
+  },
+  {
+   "id": "1110083428",
+   "title": "TRSB Meeting 08/14/2025",
+   "date": "2025-08-14",
+   "type": "School Board",
+   "vimeo_url": "https://vimeo.com/1110083428",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1110083428.json",
+   "segments": 3898,
+   "words": 28648
+  },
+  {
+   "id": "1101240678",
+   "title": "TRSB Meeting 07/14/2025",
+   "date": "2025-07-14",
+   "type": "School Board",
+   "vimeo_url": "https://vimeo.com/1101240678",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1101240678.json",
+   "segments": 2225,
+   "words": 16371
+  },
+  {
+   "id": "1094805320",
+   "title": "TRSB Meeting 06/19/2025",
+   "date": "2025-06-19",
+   "type": "School Board",
+   "vimeo_url": "https://vimeo.com/1094805320",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1094805320.json",
+   "segments": 2984,
+   "words": 22409
+  },
+  {
+   "id": "1090944274",
+   "title": "TRSB Meeting 06/05/2025",
+   "date": "2025-06-05",
+   "type": "School Board",
+   "vimeo_url": "https://vimeo.com/1090944274",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1090944274.json",
+   "segments": 4012,
+   "words": 30044
+  },
+  {
+   "id": "1082307466",
+   "title": "TRSB Meeting 05/08/2025",
+   "date": "2025-05-08",
+   "type": "School Board",
+   "vimeo_url": "https://vimeo.com/1082307466",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1082307466.json",
+   "segments": 2283,
+   "words": 17399
+  },
+  {
+   "id": "1067000745",
+   "title": "TRSB Meeting 03/20/2025",
+   "date": "2025-03-20",
+   "type": "School Board",
+   "vimeo_url": "https://vimeo.com/1067000745",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1067000745.json",
+   "segments": 4051,
+   "words": 30412
+  },
+  {
+   "id": "1063351781",
+   "title": "TRSB Meeting 03/06/2025",
+   "date": "2025-03-06",
+   "type": "School Board",
+   "vimeo_url": "https://vimeo.com/1063351781",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1063351781.json",
+   "segments": 3162,
+   "words": 24150
+  },
+  {
+   "id": "1058749869",
+   "title": "TRSB Meeting 02/20/2025",
+   "date": "2025-02-20",
+   "type": "School Board",
+   "vimeo_url": "https://vimeo.com/1058749869",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1058749869.json",
+   "segments": 2306,
+   "words": 21693
+  },
+  {
+   "id": "1056533789",
+   "title": "2025 Deliberative Session",
+   "date": "2025-02-01",
+   "type": "Deliberative Session",
+   "vimeo_url": "https://vimeo.com/1056533789",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1056533789.json",
+   "segments": 4742,
+   "words": 34775
+  },
+  {
+   "id": "1053901317",
+   "title": "2025 Deliberative Session",
+   "date": "2025-02-01",
+   "type": "Deliberative Session",
+   "vimeo_url": "https://vimeo.com/1053901317",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1053901317.json",
+   "segments": 4731,
+   "words": 34848
+  },
+  {
+   "id": "1050862235",
+   "title": "TRSD Public Hearing 01/27/2025",
+   "date": "2025-01-27",
+   "type": "Public Hearing",
+   "vimeo_url": "https://vimeo.com/1050862235",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1050862235.json",
+   "segments": 1369,
+   "words": 10236
+  },
+  {
+   "id": "1049005088",
+   "title": "TRSB Meeting 01/23/2025",
+   "date": "2025-01-23",
+   "type": "School Board",
+   "vimeo_url": "https://vimeo.com/1049005088",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1049005088.json",
+   "segments": 3629,
+   "words": 27651
+  },
+  {
+   "id": "1046561555",
+   "title": "TRSB Meeting / Public Hearing 01/16/2025",
+   "date": "2025-01-16",
+   "type": "Public Hearing",
+   "vimeo_url": "https://vimeo.com/1046561555",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1046561555.json",
+   "segments": 4788,
+   "words": 33127
+  },
+  {
+   "id": "1045041831",
+   "title": "Budget Committee 01/09/2025",
+   "date": "2025-01-09",
+   "type": "Budget Committee",
+   "vimeo_url": "https://vimeo.com/1045041831",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1045041831.json",
+   "segments": 1682,
+   "words": 12054
+  },
+  {
+   "id": "1042934414",
+   "title": "TRSB Meeting 01/02/2025",
+   "date": "2025-01-02",
+   "type": "School Board",
+   "vimeo_url": "https://vimeo.com/1042934414",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1042934414.json",
+   "segments": 2922,
+   "words": 22298
+  },
+  {
+   "id": "1042291964",
+   "title": "Budget Committee 12/26/2024",
+   "date": "2024-12-26",
+   "type": "Budget Committee",
+   "vimeo_url": "https://vimeo.com/1042291964",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1042291964.json",
+   "segments": 1722,
+   "words": 12753
+  },
+  {
+   "id": "1040081114",
+   "title": "TRSB Meeting 12/19/2024",
+   "date": "2024-12-19",
+   "type": "School Board",
+   "vimeo_url": "https://vimeo.com/1040081114",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1040081114.json",
+   "segments": 3943,
+   "words": 29582
+  },
+  {
+   "id": "1039812821",
+   "title": "TRSB / Budcom Joint Meeting 12/16/2024",
+   "date": "2024-12-16",
+   "type": "Joint Meeting",
+   "vimeo_url": "https://vimeo.com/1039812821",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1039812821.json",
+   "segments": 2538,
+   "words": 18918
+  },
+  {
+   "id": "1037922765",
+   "title": "Budget Committee 12/12/2024",
+   "date": "2024-12-12",
+   "type": "Budget Committee",
+   "vimeo_url": "https://vimeo.com/1037922765",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1037922765.json",
+   "segments": 1969,
+   "words": 14564
+  },
+  {
+   "id": "1036480849",
+   "title": "TRSB Meeting 12/05/2024",
+   "date": "2024-12-05",
+   "type": "School Board",
+   "vimeo_url": "https://vimeo.com/1036480849",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1036480849.json",
+   "segments": 2564,
+   "words": 19714
+  },
+  {
+   "id": "911054406",
+   "title": "2024 Deliberative Session",
+   "date": "2024-02-01",
+   "type": "Deliberative Session",
+   "vimeo_url": "https://vimeo.com/911054406",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/911054406.json",
+   "segments": 3180,
+   "words": 23227
+  }
+ ],
+ "without_captions": [
+  {
+   "id": "1086873983",
+   "title": "TRSB Meeting 05/22/2025",
+   "date": "2025-05-22",
+   "vimeo_url": "https://vimeo.com/1086873983"
+  },
+  {
+   "id": "1073703071",
+   "title": "TRSB Meeting 04/17/2025",
+   "date": "2025-04-17",
+   "vimeo_url": "https://vimeo.com/1073703071"
+  },
+  {
+   "id": "1071951261",
+   "title": "TRSB Meeting 04/03/2025",
+   "date": "2025-04-03",
+   "vimeo_url": "https://vimeo.com/1071951261"
+  },
+  {
+   "id": "1070128893",
+   "title": "Budget Committee 03/27/2025",
+   "date": "2025-03-27",
+   "vimeo_url": "https://vimeo.com/1070128893"
+  }
+ ]
+}
