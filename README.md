@@ -13,7 +13,7 @@ An independent, searchable archive of Timberlane Regional School District meetin
 | `captions/` | Original caption files (`<video id>.<language>.vtt`) and `index.tsv`, the list of meetings |
 | `corrections.tsv` | Name corrections, one per line: misheard text, tab, correct text |
 | `pipeline/build.py` | Builds `public/data.json` from the captions and corrections |
-| `pipeline/update.sh` | Twice-weekly job: finds new meetings, downloads captions, rebuilds, pushes |
+| `pipeline/update.sh` | Twice-weekly job (Wednesdays and Fridays, 6:30 AM): finds new meetings, downloads captions, rebuilds, pushes |
 | `pipeline/install-mac.command` | One-time setup of that job on a Mac |
 | `public/` | The website Cloudflare serves |
 

@@ -45,7 +45,7 @@ git -C "$REPO" config user.name "Michael Richeson"
 git -C "$REPO" config user.email "mricheson32@users.noreply.github.com"
 chmod +x "$REPO/pipeline/update.sh"
 
-# 5. Schedule: Mondays and Fridays at 6:47 PM. If the Mac is asleep then, it runs on wake.
+# 5. Schedule: Wednesdays and Fridays at 6:30 AM. If the Mac is asleep then, it runs on wake.
 mkdir -p "$HOME/Library/LaunchAgents"
 cat > "$PLIST" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -54,15 +54,15 @@ cat > "$PLIST" <<PLIST
   <key>Label</key><string>$LABEL</string>
   <key>ProgramArguments</key><array><string>/bin/bash</string><string>$REPO/pipeline/update.sh</string></array>
   <key>StartCalendarInterval</key><array>
-    <dict><key>Weekday</key><integer>1</integer><key>Hour</key><integer>18</integer><key>Minute</key><integer>47</integer></dict>
-    <dict><key>Weekday</key><integer>5</integer><key>Hour</key><integer>18</integer><key>Minute</key><integer>47</integer></dict>
+    <dict><key>Weekday</key><integer>3</integer><key>Hour</key><integer>6</integer><key>Minute</key><integer>30</integer></dict>
+    <dict><key>Weekday</key><integer>5</integer><key>Hour</key><integer>6</integer><key>Minute</key><integer>30</integer></dict>
   </array>
   <key>StandardOutPath</key><string>$HOME_DIR/update.log</string>
   <key>StandardErrorPath</key><string>$HOME_DIR/update.log</string>
 </dict></plist>
 PLIST
 launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null
-launchctl bootstrap "gui/$(id -u)" "$PLIST" && echo "Scheduled: Mondays and Fridays at 6:47 PM."
+launchctl bootstrap "gui/$(id -u)" "$PLIST" && echo "Scheduled: Wednesdays and Fridays at 6:30 AM."
 
 # 6. First run now, so macOS can ask once for access to Chrome's saved Vimeo login.
 echo
