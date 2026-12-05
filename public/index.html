@@ -110,6 +110,10 @@ mark{background:var(--hi);color:inherit;padding:0 2px;border-radius:2px}
 .acts{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center}
 .rep{font-size:14px;color:var(--muted);padding:6px 0;min-height:36px;display:inline-flex;align-items:center}
 .rep:hover{color:var(--maroon)}
+.close{margin-top:34px;padding-top:6px;border-top:2px dashed var(--line)}
+.close h2{font-size:clamp(24px,3.5vw,30px);margin:16px 0 4px}
+.closeintro{color:var(--muted);margin:0 0 6px}
+.close mark{background:light-dark(#f3e3c4,#5a4a1e)}
 .showall{display:block;width:100%;font:600 15px "Source Sans 3",sans-serif;background:var(--bg);border:0;border-top:1px solid var(--line);color:var(--maroon);padding:12px;cursor:pointer}
 footer{margin:40px 0 0;padding:28px 0 48px;border-top:1px solid var(--line);font-size:15px;color:var(--muted)}
 footer h2{font-size:22px;color:var(--ink);margin:0 0 8px}
@@ -192,7 +196,48 @@ function search(q){
     while((mt=rx.exec(m.low))){const i=segAt(m.off,mt.index);if(!seen.has(i)){seen.add(i);hits.push(i)}if(hits.length>2000)break}
     if(hits.length){res.push({m,hits});total+=hits.length}
   }
-  last={q,rx,res,total};typeFilter='All';render();
+  const close=closeMatches(q,new Map(res.map(r=>[r.m.id,new Set(r.hits)])));
+  last={q,rx,res,total,close:close.hits,closeRx:close.rx};typeFilter='All';render();
+}
+
+// ---------- Close matches: most of the search words near each other, any order ----------
+const CSTOP=new Set("the and that this with have has had was were are for from you your our they them their what when where which who will would could should there here been being about into than then just also very really some any all can did does not but its it's we've we're i've i'm don't didn't she him her his how why yes yeah okay".split(" "));
+const IRREG={done:'do',did:'do',does:'do',doing:'do',went:'go',gone:'go',goes:'go',going:'go',said:'say',says:'say',made:'make',makes:'make',making:'make',thought:'think',told:'tell',paid:'pay',bought:'buy',spent:'spend',knew:'know',known:'know',took:'take',taken:'take',gave:'give',given:'give',came:'come',saw:'see',seen:'see',got:'get',gotten:'get',chose:'choose',chosen:'choose',kept:'keep',left:'leave',felt:'feel',brought:'bring',cut:'cut',cuts:'cut',cutting:'cut',children:'child',kids:'kid'};
+const stem=w=>{w=w.replace(/['’]/g,'');if(IRREG[w])return IRREG[w];if(w.length>5)w=w.replace(/(ing|ed|es|s)$/,'');else if(w.length>3)w=w.replace(/s$/,'');return w};
+function tokens(m){
+  if(m.tk)return m.tk;
+  const st=[],pos=[];const r=/[a-z0-9'’]+/g;let x;
+  while((x=r.exec(m.low))){st.push(stem(x[0]));pos.push(x.index)}
+  return m.tk={st,pos};
+}
+function closeMatches(q,exact){
+  const words=[...new Set((q.toLowerCase().match(/[a-z0-9'’]+/g)||[]).filter(w=>w.length>=3&&!CSTOP.has(w)).map(stem))];
+  if(words.length<2)return {hits:[],rx:null};
+  const need=words.length<=3?2:Math.ceil(words.length*0.66), W=25, idx=new Map(words.map((w,i)=>[w,i]));
+  const found=[];
+  for(const m of MEETINGS){
+    const {st,pos}=tokens(m);const occ=[];
+    for(let i=0;i<st.length;i++){const k=idx.get(st[i]);if(k!==undefined)occ.push([i,k])}
+    if(occ.length<need)continue;
+    const cnt=new Array(words.length).fill(0);let distinct=0,l=0;const best=new Map();
+    for(let r=0;r<occ.length;r++){
+      if(cnt[occ[r][1]]++===0)distinct++;
+      while(occ[r][0]-occ[l][0]>W){if(--cnt[occ[l][1]]===0)distinct--;l++}
+      if(distinct>=need){
+        const seg=segAt(m.off,pos[occ[l][0]]);
+        if(exact.get(m.id)?.has(seg))continue;
+        const score=distinct*1000-(occ[r][0]-occ[l][0]);
+        if(!best.has(seg)||best.get(seg)<score)best.set(seg,score);
+      }
+    }
+    for(const [seg,score] of best)found.push({m,seg,score});
+  }
+  // Keep one result per spot: drop neighbors of a stronger hit in the same meeting.
+  found.sort((a,b)=>b.score-a.score||(a.m.date<b.m.date?1:-1));
+  const kept=[];
+  for(const f of found){if(kept.some(k=>k.m===f.m&&Math.abs(k.seg-f.seg)<=2))continue;kept.push(f);if(kept.length>=40)break}
+  const rx=new RegExp('(?<![a-z0-9])(?:'+words.map(w=>w.replace(/[^a-z0-9]/g,'')).filter(Boolean).join('|')+")[a-z'’]*",'g');
+  return {hits:kept,rx};
 }
 
 function hl(text,rx){
@@ -216,7 +261,7 @@ function render(){
   const counts={};for(const r of res)counts[r.m.type]=(counts[r.m.type]||0)+r.hits.length;
   $('#status').textContent='';
   const s=$('#summary');s.hidden=false;
-  if(!total){s.innerHTML=`<h2>No results for “${esc(q)}”</h2><p>The captions may have misheard it. Try a shorter phrase or a single key word.</p>`;$('#results').innerHTML='';return}
+  if(!total){s.innerHTML=`<h2>No exact matches for “${esc(q)}”</h2><p>${last.close.length?'Close matches with similar wording are below. ':''}The captions may have misheard it. Try a shorter phrase or a single key word, or ask it as a question.</p>`;$('#results').innerHTML=closeHtml();return}
   const chrono=[...MEETINGS].sort((a,b)=>a.date<b.date?-1:1);const byId=new Map(res.map(r=>[r.m.id,r.hits.length]));
   const mx=Math.max(...byId.values());
   s.innerHTML=`<h2>${shown.toLocaleString()} mention${shown===1?'':'s'} of “${esc(q)}” in ${list.length} meeting${list.length===1?'':'s'}</h2>
@@ -225,14 +270,20 @@ function render(){
   <div class="tlx"><span>${fmtDate(chrono[0].date)}</span><span>Mentions per meeting</span><span>${fmtDate(chrono[chrono.length-1].date)}</span></div>`;
   $('#results').innerHTML=list.map(({m,hits})=>`<article class="mtg" id="m${esc(m.id)}"><header><h3><a href="https://vimeo.com/${esc(m.id)}" target="_blank" rel="noopener">${esc(m.title)}</a></h3><span class="meta">${esc(m.type)} · ${hits.length} mention${hits.length===1?'':'s'}</span></header>
   ${hits.slice(0,MAX_SHOW).map(i=>hitHtml(m,i,CTX,rx)).join('')}
-  ${hits.length>MAX_SHOW?`<button class="showall" type="button" data-m="${esc(m.id)}">Show all ${hits.length} mentions</button>`:''}</article>`).join('');
+  ${hits.length>MAX_SHOW?`<button class="showall" type="button" data-m="${esc(m.id)}">Show all ${hits.length} mentions</button>`:''}</article>`).join('')+closeHtml();
+}
+function closeHtml(){
+  const hits=(last.close||[]).filter(h=>typeFilter==='All'||h.m.type===typeFilter);
+  if(!hits.length)return '';
+  return `<section class="close"><h2>Close matches (${hits.length})</h2><p class="closeintro">Passages with most of your search words near each other, in any order. The wording differs from what you typed.</p>`+
+    hits.map(h=>`<article class="mtg"><header><h3><a href="https://vimeo.com/${esc(h.m.id)}" target="_blank" rel="noopener">${esc(h.m.title)}</a></h3><span class="meta">${esc(h.m.type)}</span></header>${hitHtml(h.m,h.seg,CTX,last.closeRx)}</article>`).join('')+'</section>';
 }
 
 $('#f').addEventListener('submit',e=>{e.preventDefault();const q=$('#q').value.trim();if(q)search(q)});
 document.addEventListener('click',e=>{
   const tip=e.target.closest('.tips button');if(tip&&!$('#q').disabled){$('#q').value=tip.dataset.q;search(tip.dataset.q);return}
   const chip=e.target.closest('.chip');if(chip){typeFilter=chip.dataset.t;render();return}
-  const more=e.target.closest('.more');if(more){const h=more.closest('.hit');const m=MEETINGS.find(x=>x.id===h.dataset.m);h.outerHTML=hitHtml(m,+h.dataset.i,MORE,last.rx).replace('Show more context','Show even more');return}
+  const more=e.target.closest('.more');if(more){const h=more.closest('.hit');const m=MEETINGS.find(x=>x.id===h.dataset.m);h.outerHTML=hitHtml(m,+h.dataset.i,MORE,h.closest('.close')?last.closeRx:last.rx).replace('Show more context','Show even more');return}
   const all=e.target.closest('.showall');if(all){const r=last.res.find(x=>x.m.id===all.dataset.m);all.insertAdjacentHTML('beforebegin',r.hits.slice(MAX_SHOW).map(i=>hitHtml(r.m,i,CTX,last.rx)).join(''));all.remove()}
 });
 fetch('corrections.tsv').then(r=>r.text()).then(t=>{
