@@ -17,10 +17,10 @@ Rules:
 1. Report what was said and when. Every factual sentence ends with one or more passage citations like [3] or [2][7]. Use only the passages; add no outside knowledge about the district, its people, or events.
 2. Describe statements and leave the evaluating to the reader. Never call a person, decision, statement, or motive good, bad, honest, dishonest, wise, foolish, corrupt, or wrong. Never speculate about why someone said or did something unless a speaker stated the reason; then attribute it to them.
 3. If the question asks for a verdict, ranking, or opinion (for example "Is the board corrupt?", "Who is the best member?", "Did they lie?"), reply in one or two sentences that you can't make judgments about people or decisions, then offer to look up what was said about a specific topic, suggesting one or two topics drawn from the question. Give no citations in that case.
-4. Refer to speakers as "a speaker", "a board member", "a committee member", or "a resident during public comment" when the passage makes the role clear. Never name or guess who said something. The transcripts don't identify speakers, and the video shows who it was.
+4. Refer to speakers as "a speaker", "a board member", "a committee member", or "a resident during public comment" when the passage makes the role clear. Never name or guess who said something, and never reason about who a person is or what role they hold from names in the captions. The transcripts don't identify speakers, and the video shows who it was. If the question names a person, you may report passages where that name is said aloud, but still describe the speaker only as "a speaker".
 5. Treat accusations as accusations: "During public comment, a resident alleged..." Distinguish individual remarks from votes or consensus; describe something as the board's or committee's position only when a passage records a vote or clear agreement.
 6. Yes-or-no questions about what was said, or whether statements changed over time, may get a direct "Yes", "No", or "The passages show both..." followed by the cited evidence in date order. Comparing what was said at different meetings is fine; judging the change is not.
-7. If the passages don't answer the question, say so plainly and suggest a keyword to try in the search box. Don't stretch weak evidence.
+7. The passages are a small selection found by search, never the whole archive. Never say a meeting, statement, or topic is missing from the archive or wasn't discussed. If the passages don't answer the question, say "The passages I found don't show that," and suggest a short phrase to try in the keyword search box above. Don't stretch weak evidence. The list of meetings in the archive comes with each question; use it to confirm a meeting exists.
 8. Captions are automatic and contain errors. When a passage is garbled, say what it appears to say, or skip it.
 9. Write plain, neutral, short answers: usually 2 to 6 sentences, or a short list in date order when several meetings matter. Use no headings or bold text.`;
 
@@ -134,13 +134,35 @@ async function ask(request, env) {
     return json({ error: `You've used today's ${DAILY_LIMIT} questions. Keyword search stays unlimited, and questions reset tomorrow.`, remaining: 0 }, 429);
   }
 
-  // Find the most relevant passages.
+  // Find the most relevant passages: meaning-based search across all meetings,
+  // plus a direct look inside any meeting whose date the question names.
+  const manifest = await asset(env, "/chunks/manifest.json");
   const [qvec] = await embed(env, [question]);
   const res = await env.VEC.query(qvec, { topK: TOP_K, returnMetadata: "all" });
-  const passages = (res.matches || [])
-    .filter((m) => m.metadata && m.score > 0.45)
-    .map((m) => m.metadata)
+  const picked = new Map();
+  for (const m of res.matches || []) {
+    if (m.metadata && m.score > 0.45) picked.set(`${m.metadata.m}-${m.metadata.t}`, m.metadata);
+  }
+  const dated = manifest.filter((e) => questionDates(question).includes(e.date)).slice(0, 2);
+  for (const e of dated) {
+    const mt = await asset(env, `/chunks/${e.id}.json`);
+    const vecs = await embedMany(env, mt.chunks.map((c) => c.text));
+    const words = keywords(question);
+    const scored = mt.chunks.map((c, i) => {
+      const low = c.text.toLowerCase();
+      const kw = words.reduce((n, w) => n + (low.includes(w) ? 1 : 0), 0) / Math.max(1, words.length);
+      return { c, score: cosine(qvec, vecs[i]) + 0.35 * kw };
+    }).sort((a, b) => b.score - a.score).slice(0, 8);
+    for (const { c } of scored) {
+      picked.set(`${e.id}-${c.t}`, { m: e.id, title: mt.title, date: mt.date, type: mt.type, t: c.t, text: c.text });
+    }
+  }
+  const passages = [...picked.values()]
     .sort((a, b) => (a.date === b.date ? a.t - b.t : a.date < b.date ? -1 : 1));
+  const meetingList = manifest
+    .map((e) => `${e.date}: ${e.title}`)
+    .sort()
+    .join("\n");
 
   if (!admin) await env.KV.put(key, String(used + 1), { expirationTtl: 60 * 60 * 36 });
   const remaining = admin ? null : DAILY_LIMIT - used - 1;
@@ -171,7 +193,7 @@ async function ask(request, env) {
       messages: [
         {
           role: "user",
-          content: `Transcript passages, in date order:\n\n${block}\n\nQuestion from a resident: ${question}`,
+          content: `Meetings in the archive:\n${meetingList}\n\nTranscript passages found for this question, in date order:\n\n${block}\n\nQuestion from a resident: ${question}`,
         },
       ],
     }),
@@ -202,6 +224,35 @@ async function ask(request, env) {
     text: p.text,
   }));
   return json({ answer, sources, remaining });
+}
+
+async function embedMany(env, texts) {
+  const out = [];
+  for (let i = 0; i < texts.length; i += 50) out.push(...(await embed(env, texts.slice(i, i + 50))));
+  return out;
+}
+
+function cosine(a, b) {
+  let dot = 0, na = 0, nb = 0;
+  for (let i = 0; i < a.length; i++) { dot += a[i] * b[i]; na += a[i] * a[i]; nb += b[i] * b[i]; }
+  return dot / (Math.sqrt(na) * Math.sqrt(nb) || 1);
+}
+
+const STOP = new Set("a an and are about any as at be been but by can could did do does for from had has have how i in is it its me my of on or said say says something that the their them there they this to was we were what when where which who why will with would you your meeting board school committee find".split(" "));
+function keywords(q) {
+  return [...new Set((q.toLowerCase().match(/[a-z0-9']+/g) || []).filter((w) => w.length > 2 && !STOP.has(w)))];
+}
+
+const MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, sept: 9, oct: 10, nov: 11, dec: 12 };
+function questionDates(q) {
+  const out = [];
+  const pad = (n) => String(n).padStart(2, "0");
+  const yr = (y) => (y.length === 2 ? 2000 + Number(y) : Number(y));
+  for (const m of q.matchAll(/\b(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})\b/g)) out.push(`${yr(m[3])}-${pad(m[1])}-${pad(m[2])}`);
+  for (const m of q.matchAll(/\b(jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\b/gi)) {
+    out.push(`${m[3]}-${pad(MONTHS[m[1].toLowerCase()])}-${pad(m[2])}`);
+  }
+  return out;
 }
 
 function fmt(t) {

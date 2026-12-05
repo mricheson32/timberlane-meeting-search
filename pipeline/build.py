@@ -128,7 +128,7 @@ def write_chunks(meetings, max_seconds=150, max_words=330):
                            "chunks": chunks}, ensure_ascii=False, separators=(",", ":"))
         with open(os.path.join(out_dir, f"{m['id']}.json"), "w", encoding="utf-8") as fh:
             fh.write(body)
-        manifest.append({"id": m["id"], "n": len(chunks),
+        manifest.append({"id": m["id"], "n": len(chunks), "title": m["title"], "date": m["date"], "type": m["type"],
                          "hash": hashlib.sha1(body.encode("utf-8")).hexdigest()[:12]})
         total += len(chunks)
     with open(os.path.join(out_dir, "manifest.json"), "w", encoding="utf-8") as fh:
