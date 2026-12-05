@@ -50,7 +50,7 @@ form button,#askgo{font:600 17px "Source Sans 3",sans-serif;padding:0 22px;min-h
 <header>
   <div class="wrap">
     <h1>Timberlane Meeting Search</h1>
-    <p class="lede">An independent community project, run separately from Timberlane Regional School District and TRSD.TV. It covers School Board, Budget Committee, public hearing and Deliberative Session meetings from <span id="range">December 2024 to December 2026</span>, and every result links to that moment in the video.</p>
+    <p class="lede">An independent community project, run separately from Timberlane Regional School District and TRSD.TV. It covers School Board, Budget Committee, public hearing and Deliberative Session meetings since <span id="range">February 2024</span> and adds new meetings twice a week as TRSD.TV posts them. Every result links to that moment in the video.</p>
     <div class="panels" id="panels">
       <section class="panel" aria-labelledby="kwh">
         <h2 id="kwh">Search for a word or phrase</h2>
@@ -189,7 +189,7 @@ async function load(){
   MEETINGS=DATA.meetings;
   const monthYr=d=>{const [y,m]=d.split('-').map(Number);return new Date(y,m-1,1).toLocaleDateString('en-US',{month:'long',year:'numeric'})};
   const dates=MEETINGS.map(m=>m.date).filter(Boolean).sort();
-  if(dates.length)$('#range').textContent=monthYr(dates[0])+' to '+monthYr(dates[dates.length-1]);
+  if(dates.length)$('#range').textContent=monthYr(dates[0]);
   $('#missing').innerHTML=DATA.missing.length?DATA.missing.map(m=>`<li><a href="https://vimeo.com/${esc(m.id)}" target="_blank" rel="noopener">${esc(m.title)}</a></li>`).join(''):'<li>None right now.</li>';
   for(const m of MEETINGS){let pos=0;m.off=[];const parts=[];for(const [,t] of m.s){m.off.push(pos);parts.push(t);pos+=t.length+1}m.low=parts.join(' ').toLowerCase()}
   const words=MEETINGS.reduce((a,m)=>a+m.low.split(' ').length,0);
