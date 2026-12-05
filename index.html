@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timberlane Meeting Search</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: civic record, plain and neutral, like a well-kept clerk's index.
+   IDEA: the district's own meeting minutes binder, with a search tab.
+   PICTURE: the search box and its results are the picture.
+   COLOUR and TYPE: TRSD maroon from the district site, white paper, one gold accent for highlights. Oswald titles, Source Sans body.
+   LAYOUT: one centered column, search on top, results grouped by meeting. */
+:root{color-scheme:light dark;--bg:light-dark(#fbf8f6,#1b1110);--paper:light-dark(#ffffff,#251817);--ink:light-dark(#1d1514,#f3ebe9);--muted:light-dark(#6b5d5b,#b9a9a6);--line:light-dark(#e6dcd9,#3d2b29);--maroon:light-dark(#5a0b06,#e6a49b);--band:#3a0a06;--hi:light-dark(#ffe08a,#7a5a00)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:900px;margin:0 auto;padding:0 max(4vw,16px)}
+h1,h2{font-family:Oswald,Impact,sans-serif;font-weight:600;line-height:1.05;margin:0;text-wrap:balance}
+a{color:var(--maroon)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--band);color:#fff;padding:clamp(28px,5vw,56px) 0 clamp(24px,4vw,40px)}
+header h1{font-size:clamp(32px,6vw,52px)}
+header p{margin:10px 0 0;color:#e9d3cf;max-width:62ch}
+.test{display:inline-block;margin-bottom:14px;font-size:13px;background:#ffffff22;padding:3px 10px;border-radius:99px}
+form{margin-top:24px;display:flex;gap:8px;flex-wrap:wrap}
+#q{flex:1 1 260px;font:inherit;font-size:18px;padding:14px 16px;border-radius:8px;border:0;min-height:52px;color:#1d1514;background:#fff}
+#q:focus,button:focus-visible,.chip:focus-visible,a:focus-visible{outline:3px solid #ffd35c;outline-offset:2px}
+form button{font:600 17px "Source Sans 3",sans-serif;padding:0 22px;min-height:52px;border-radius:8px;border:0;background:#ffd35c;color:#3a0a06;cursor:pointer}
+.tips{font-size:14px;color:#e9d3cf;margin-top:10px}
+.tips button{font:inherit;color:#fff;background:none;border:0;text-decoration:underline;cursor:pointer;padding:4px 2px;min-height:32px}
+</style>
+<header>
+  <div class="wrap">
+    <span class="test">Private test version</span>
+    <h1>Timberlane Meeting Search</h1>
+    <p>An independent community project, run separately from Timberlane Regional School District and TRSD.TV. Search what was said at School Board, Budget Committee, public hearing and Deliberative Session meetings from December 2024 to December 2026. Every result links to that moment in the video.</p>
+    <form id="f" role="search">
+      <label for="q" style="position:absolute;left:-9999px">Search the transcripts</label>
+      <input id="q" type="search" placeholder="Try: articles of agreement" autocomplete="off" disabled>
+      <button id="go" type="submit" disabled>Search</button>
+    </form>
+    <div class="tips">Try: <button data-q="articles of agreement">articles of agreement</button> <button data-q="apportionment">apportionment</button> <button data-q="special education">special education</button> <button data-q="Sherwood">Sherwood</button></div>
+  </div>
+</header>
+
+<style>
+.status{padding:22px 0 6px;color:var(--muted);font-size:15px}
+.summary h2{font-size:clamp(26px,4vw,34px);margin:6px 0 4px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 6px}
+.chip{font:600 14px "Source Sans 3",sans-serif;min-height:40px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--maroon);border-color:var(--maroon);color:var(--bg)}
+.tl{display:flex;align-items:flex-end;gap:2px;height:64px;margin:16px 0 4px;padding-bottom:1px;border-bottom:1px solid var(--line)}
+.tl a{flex:1;background:var(--maroon);opacity:.85;border-radius:2px 2px 0 0;min-height:0}
+.tl span{flex:1}
+.tlx{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+</style>
+<main class="wrap">
+  <div class="status" id="status">Loading transcripts…</div>
+  <section class="summary" id="summary" hidden></section>
+  <section id="results"></section>
+</main>
+
+<style>
+.mtg{background:var(--paper);border:1px solid var(--line);border-radius:10px;margin:16px 0;overflow:hidden}
+.mtg>header{background:none;color:var(--ink);padding:14px 18px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline;border-bottom:1px solid var(--line)}
+.mtg h3{margin:0;font:600 19px "Source Sans 3",sans-serif}
+.meta{font-size:14px;color:var(--muted);white-space:nowrap}
+.hit{display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px;padding:12px 18px;border-top:1px solid var(--line)}
+.hit:first-of-type{border-top:0}
+.ts{font:600 15px "Source Sans 3",sans-serif;white-space:nowrap;text-decoration:none;align-self:start;padding-top:1px}
+.ts::after{content:" ▶";font-size:11px}
+.txt{margin:0}
+.ctx{color:var(--muted)}
+mark{background:var(--hi);color:inherit;padding:0 2px;border-radius:2px}
+.more{font:600 14px "Source Sans 3",sans-serif;background:none;border:0;color:var(--maroon);cursor:pointer;padding:6px 0;min-height:36px}
+.acts{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center}
+.rep{font-size:14px;color:var(--muted);padding:6px 0;min-height:36px;display:inline-flex;align-items:center}
+.rep:hover{color:var(--maroon)}
+.showall{display:block;width:100%;font:600 15px "Source Sans 3",sans-serif;background:var(--bg);border:0;border-top:1px solid var(--line);color:var(--maroon);padding:12px;cursor:pointer}
+footer{margin:40px 0 0;padding:28px 0 48px;border-top:1px solid var(--line);font-size:15px;color:var(--muted)}
+footer h2{font-size:22px;color:var(--ink);margin:0 0 8px}
+footer ul{padding-left:20px}
+footer h3{font:600 18px "Source Sans 3",sans-serif;color:var(--ink);margin:26px 0 6px}
+footer li{margin:4px 0}
+footer details{margin:8px 0}
+footer summary{cursor:pointer;color:var(--maroon);font-weight:600;min-height:36px;display:list-item}
+.corr{columns:2 220px;font-size:14px;margin:8px 0;padding:0;list-style:none}
+.corr li{break-inside:avoid}
+@media(max-width:600px){.hit{grid-template-columns:minmax(0,1fr);gap:2px}}
+</style>
+<footer class="wrap">
+  <h2>About these transcripts</h2>
+  <p>Transcripts come from Vimeo's automatic captions on the TRSD.TV channel. They contain errors, especially with names, and they don't identify speakers. The video is the official record: use the timestamp links to hear exactly what was said and who said it.</p>
+
+  <h3>What we change</h3>
+  <p>We correct misspelled names of board members, committee members, district staff, and residents who identify themselves. Everything else stays exactly as the captions recorded it, including anything a speaker said on the public record.</p>
+  <details id="corr"><summary>See every name correction</summary><p class="ctx">Loading…</p></details>
+
+  <h3>How answers treat judgments</h3>
+  <p>These rules apply to the whole archive and will govern the question feature when it launches:</p>
+  <ul class="rules">
+    <li>Answers report what was said and when, with a timestamp link for every claim.</li>
+    <li>Answers describe statements and leave the evaluating to you. They never call a person, decision, or statement good, bad, honest, or wrong.</li>
+    <li>Questions that ask for a verdict, such as "Is the board corrupt?" or "Who's the best member?", get a polite decline and an offer to search the topic instead.</li>
+    <li>Allegations made in a meeting appear as allegations, credited to "a speaker" or "a resident during public comment."</li>
+    <li>Answers refer to "a speaker." The video shows who said it.</li>
+    <li>When the transcripts don't cover a question, the answer says so.</li>
+  </ul>
+
+  <h3>Found a mistake?</h3>
+  <p>Every search result has a "Report a problem" link that fills in the meeting and line for you. For anything else, like a missing meeting or a search that came up short, <a href="https://docs.google.com/forms/d/e/1FAIpQLSfdlg40soyp8ZwlStw0mRoamay622hCr4kfUSCYJfhtDozPXQ/viewform" target="_blank" rel="noopener">use the report form</a>.</p>
+
+  <h3>Meetings without transcripts</h3>
+  <p>These four meetings have no captions, so search can't reach them:</p>
+  <ul>
+    <li><a href="https://vimeo.com/1086873983">TRSB Meeting 05/22/2025</a></li>
+    <li><a href="https://vimeo.com/1073703071">TRSB Meeting 04/17/2025</a></li>
+    <li><a href="https://vimeo.com/1071951261">TRSB Meeting 04/03/2025</a></li>
+    <li><a href="https://vimeo.com/1070128893">Budget Committee 03/27/2025</a></li>
+  </ul>
+</footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=t=>{const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')};
+const fmtDate=d=>{const [y,m,dd]=d.split('-').map(Number);return new Date(y,m-1,dd).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})};
+const TYPES=['All','School Board','Budget Committee','Joint Meeting','Public Hearing','Deliberative Session'];
+const MAX_SHOW=5, CTX=1, MORE=6;
+const FORM='https://docs.google.com/forms/d/e/1FAIpQLSfdlg40soyp8ZwlStw0mRoamay622hCr4kfUSCYJfhtDozPXQ/viewform';
+let MEETINGS=[], last=null, typeFilter='All';
+
+async function load(){
+  const r=await fetch('data.json');
+  const reader=r.body.getReader();const chunks=[];let got=0;
+  for(;;){const {done,value}=await reader.read();if(done)break;chunks.push(value);got+=value.length;$('#status').textContent='Loading transcripts… '+(got/1e6).toFixed(1)+' MB';}
+  const all=new Uint8Array(got);let o=0;for(const c of chunks){all.set(c,o);o+=c.length}
+  MEETINGS=JSON.parse(new TextDecoder().decode(all));
+  for(const m of MEETINGS){let pos=0;m.off=[];const parts=[];for(const [,t] of m.s){m.off.push(pos);parts.push(t);pos+=t.length+1}m.low=parts.join(' ').toLowerCase()}
+  const words=MEETINGS.reduce((a,m)=>a+m.low.split(' ').length,0);
+  $('#status').textContent=MEETINGS.length+' meetings, about '+(words/1e6).toFixed(1)+' million words. Search for any word or phrase.';
+  $('#q').disabled=false;$('#go').disabled=false;$('#q').focus();
+}
+
+function buildRx(q){
+  const toks=q.toLowerCase().match(/[a-z0-9']+/g);if(!toks)return null;
+  const parts=toks.map(t=>{t=t.replace(/'/g,"['’]?");if(t.length>3){const base=t.replace(/(es|s)$/,'');return base+'(?:s|es)?'}return t});
+  return new RegExp('(?<![a-z0-9])'+parts.join("[^a-z0-9]+")+'(?![a-z0-9])','g');
+}
+function segAt(off,p){let lo=0,hi=off.length-1;while(lo<hi){const mid=(lo+hi+1)>>1;if(off[mid]<=p)lo=mid;else hi=mid-1}return lo}
+
+function search(q){
+  const rx=buildRx(q);if(!rx)return;
+  const res=[];let total=0;
+  for(const m of MEETINGS){
+    const hits=[];let mt;rx.lastIndex=0;const seen=new Set();
+    while((mt=rx.exec(m.low))){const i=segAt(m.off,mt.index);if(!seen.has(i)){seen.add(i);hits.push(i)}if(hits.length>2000)break}
+    if(hits.length){res.push({m,hits});total+=hits.length}
+  }
+  last={q,rx,res,total};typeFilter='All';render();
+}
+
+function hl(text,rx){
+  // highlight on the escaped text by matching on the raw lowercase
+  const low=text.toLowerCase();let out='',p=0,mt;const r=new RegExp(rx.source,'g');
+  while((mt=r.exec(low))){out+=esc(text.slice(p,mt.index))+'<mark>'+esc(text.slice(mt.index,mt.index+mt[0].length))+'</mark>';p=mt.index+mt[0].length}
+  return out+esc(text.slice(p));
+}
+function hitHtml(m,i,ctx,rx){
+  const a=Math.max(0,i-ctx),b=Math.min(m.s.length-1,i+ctx);
+  let html='';for(let k=a;k<=b;k++){const t=m.s[k][1];html+=(k===i?hl(t,rx):'<span class="ctx">'+hl(t,rx)+'</span>')+' '}
+  const t=m.s[i][0];
+  const rep=FORM+'?usp=pp_url&entry.561704961='+encodeURIComponent(m.title)+'&entry.1482613799='+encodeURIComponent(fmt(t)+' (https://vimeo.com/'+m.id+'#t='+t+'s)')+'&entry.698767052='+encodeURIComponent(m.s[i][1]);
+  return `<div class="hit" data-m="${esc(m.id)}" data-i="${i}"><a class="ts" href="https://vimeo.com/${esc(m.id)}#t=${t}s" target="_blank" rel="noopener">${fmt(t)}</a><div><p class="txt">${html}</p><div class="acts"><button class="more" type="button">Show more context</button><a class="rep" href="${esc(rep)}" target="_blank" rel="noopener">Report a problem</a></div></div></div>`;
+}
+
+function render(){
+  const {q,rx,res,total}=last;
+  const list=res.filter(r=>typeFilter==='All'||r.m.type===typeFilter);
+  const shown=list.reduce((a,r)=>a+r.hits.length,0);
+  const counts={};for(const r of res)counts[r.m.type]=(counts[r.m.type]||0)+r.hits.length;
+  $('#status').textContent='';
+  const s=$('#summary');s.hidden=false;
+  if(!total){s.innerHTML=`<h2>No results for “${esc(q)}”</h2><p>The captions may have misheard it. Try a shorter phrase or a single key word.</p>`;$('#results').innerHTML='';return}
+  const chrono=[...MEETINGS].sort((a,b)=>a.date<b.date?-1:1);const byId=new Map(res.map(r=>[r.m.id,r.hits.length]));
+  const mx=Math.max(...byId.values());
+  s.innerHTML=`<h2>${shown.toLocaleString()} mention${shown===1?'':'s'} of “${esc(q)}” in ${list.length} meeting${list.length===1?'':'s'}</h2>
+  <div class="filters">${TYPES.filter(t=>t==='All'||counts[t]).map(t=>`<button class="chip" type="button" data-t="${t}" aria-pressed="${t===typeFilter}">${t} ${t==='All'?total:counts[t]}</button>`).join('')}</div>
+  <div class="tl" aria-label="Mentions per meeting over time">${chrono.map(m=>byId.has(m.id)&&(typeFilter==='All'||m.type===typeFilter)?`<a href="#m${esc(m.id)}" title="${esc(m.title)}: ${byId.get(m.id)}" style="height:${Math.max(6,byId.get(m.id)/mx*100)}%"></a>`:'<span></span>').join('')}</div>
+  <div class="tlx"><span>${fmtDate(chrono[0].date)}</span><span>Mentions per meeting</span><span>${fmtDate(chrono[chrono.length-1].date)}</span></div>`;
+  $('#results').innerHTML=list.map(({m,hits})=>`<article class="mtg" id="m${esc(m.id)}"><header><h3><a href="https://vimeo.com/${esc(m.id)}" target="_blank" rel="noopener">${esc(m.title)}</a></h3><span class="meta">${esc(m.type)} · ${hits.length} mention${hits.length===1?'':'s'}</span></header>
+  ${hits.slice(0,MAX_SHOW).map(i=>hitHtml(m,i,CTX,rx)).join('')}
+  ${hits.length>MAX_SHOW?`<button class="showall" type="button" data-m="${esc(m.id)}">Show all ${hits.length} mentions</button>`:''}</article>`).join('');
+}
+
+$('#f').addEventListener('submit',e=>{e.preventDefault();const q=$('#q').value.trim();if(q)search(q)});
+document.addEventListener('click',e=>{
+  const tip=e.target.closest('.tips button');if(tip&&!$('#q').disabled){$('#q').value=tip.dataset.q;search(tip.dataset.q);return}
+  const chip=e.target.closest('.chip');if(chip){typeFilter=chip.dataset.t;render();return}
+  const more=e.target.closest('.more');if(more){const h=more.closest('.hit');const m=MEETINGS.find(x=>x.id===h.dataset.m);h.outerHTML=hitHtml(m,+h.dataset.i,MORE,last.rx).replace('Show more context','Show even more');return}
+  const all=e.target.closest('.showall');if(all){const r=last.res.find(x=>x.m.id===all.dataset.m);all.insertAdjacentHTML('beforebegin',r.hits.slice(MAX_SHOW).map(i=>hitHtml(r.m,i,CTX,last.rx)).join(''));all.remove()}
+});
+fetch('corrections.tsv').then(r=>r.text()).then(t=>{
+  const rows=t.split('\n').filter(l=>l&&!l.startsWith('#')&&l.includes('\t')).map(l=>l.split('\t'));
+  $('#corr').innerHTML='<summary>See every name correction ('+rows.length+')</summary><ul class="corr">'+rows.map(([a,b])=>'<li>“'+esc(a)+'” → '+esc(b)+'</li>').join('')+'</ul>';
+}).catch(()=>{});
+load().catch(err=>{$('#status').textContent='Could not load the transcripts: '+err.message});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,75 @@
+# Name corrections applied to every transcript. One per line: misheard text <TAB> correct text.
+# Matches whole words and is case-sensitive. Add new lines any time and re-run the cleanup.
+Hilliard	Hillard
+LeBrecque	Labrecque
+Labret	Labrecque
+Ryan Lere	Ryan Labrecque
+Goncalvo	Consalvo
+Catherine Consalvo	Kathryn Consalvo
+Catherine Salvo	Kathryn Consalvo
+Catherine Alvo	Kathryn Consalvo
+Dougherty	Doherty
+Julia Dory	Julia Doherty
+Maryanne Springer	Marianne Springer
+Marian Springer	Marianne Springer
+Mary Ann Springer	Marianne Springer
+Kincaid	Kinkaid
+Sheila Lowe's	Sheila Lowes
+Sheila Lowe	Sheila Lowes
+Sheila Los	Sheila Lowes
+Ms. Lowe's	Ms. Lowes
+Ms. Lowe	Ms. Lowes
+Knutson	Knutsen
+Knudsen	Knutsen
+Knudson	Knutsen
+Newtson	Knutsen
+Newson	Knutsen
+Katie Kon	Katie Knutsen
+Katie Nuon	Katie Knutsen
+Paul Kane	Paul LeCain
+Paul Kaine	Paul LeCain
+Paul Cain	Paul LeCain
+Paul McCain	Paul LeCain
+Paula McCain	Paul LeCain
+Mr. Kane	Mr. LeCain
+Mr. McCain	Mr. LeCain
+Manthorne	Manthorn
+Manthor	Manthorn
+Shawna Manthorn	Shauna Manthorn
+Sapieha	Sapia
+Sapio	Sapia
+Sabia	Sapia
+Satia	Sapia
+Sepia	Sapia
+Jack Sia	Jack Sapia
+John Sia	Jack Sapia
+Jack Safian	Jack Sapia
+Mr. Sia	Mr. Sapia
+Sia	Sapia
+Melissa Kowalczyk	Alyssa Kowalczyk
+Kowalsen	Kowalczyk
+Kolzak	Kowalczyk
+Kowalsik	Kowalczyk
+Kowalski	Kowalczyk
+Kolosick	Kowalczyk
+Alyssa Koal	Alyssa Kowalczyk
+Sean O'Neill	Shawn O'Neil
+Sean O'Neil	Shawn O'Neil
+Shawn O'Neill	Shawn O'Neil
+O'Neill	O'Neil
+O'Neal	O'Neil
+Woodward	Woodworth
+Woodard	Woodworth
+John Woodworth	Don Woodworth
+Dawn Woodworth	Don Woodworth
+Darren Woodworth	Don Woodworth
+Paula Kane	Paul LeCain
+Paula Kaine	Paul LeCain
+Kruger	Krieger
+Krueger	Krieger
+Krager	Krieger
+Kreeger	Krieger
+Justin Creek	Justin Krieger
+Mike Richardson	Mike Richeson
+Michael Richardson	Michael Richeson
+Mr. Richardson	Mr. Richeson
