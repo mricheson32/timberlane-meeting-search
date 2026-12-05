@@ -140,10 +140,13 @@ async function ask(request, env) {
   const [qvec] = await embed(env, [question]);
   const res = await env.VEC.query(qvec, { topK: TOP_K, returnMetadata: "all" });
   const picked = new Map();
-  for (const m of res.matches || []) {
+  const dated = manifest.filter((e) => questionDates(question).includes(e.date)).slice(0, 2);
+  // A question that names a meeting mostly wants that meeting: keep fewer general results.
+  const general = dated.length ? 8 : TOP_K;
+  for (const m of (res.matches || []).slice(0, general)) {
     if (m.metadata && m.score > 0.45) picked.set(`${m.metadata.m}-${m.metadata.t}`, m.metadata);
   }
-  const dated = manifest.filter((e) => questionDates(question).includes(e.date)).slice(0, 2);
+  const perMeeting = dated.length === 1 ? 18 : 10;
   for (const e of dated) {
     const mt = await asset(env, `/chunks/${e.id}.json`);
     const vecs = await embedMany(env, mt.chunks.map((c) => c.text));
@@ -152,7 +155,7 @@ async function ask(request, env) {
       const low = c.text.toLowerCase();
       const kw = words.reduce((n, w) => n + (low.includes(w) ? 1 : 0), 0) / Math.max(1, words.length);
       return { c, score: cosine(qvec, vecs[i]) + 0.35 * kw };
-    }).sort((a, b) => b.score - a.score).slice(0, 8);
+    }).sort((a, b) => b.score - a.score).slice(0, perMeeting);
     for (const { c } of scored) {
       picked.set(`${e.id}-${c.t}`, { m: e.id, title: mt.title, date: mt.date, type: mt.type, t: c.t, text: c.text });
     }
