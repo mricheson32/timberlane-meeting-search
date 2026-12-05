@@ -335,7 +335,7 @@ async function askQ(){
     const html=esc(d.answer).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^#+\s*/gm,'').replace(/\[(\d+)\]/g,(m,n)=>{const s=byN.get(+n);if(!s)return '';used.add(+n);
       return `<a href="${esc(s.url)}" target="_blank" rel="noopener" title="${esc(s.title)} at ${fmt(s.t)}">[${fmtDate(s.date)}, ${fmt(s.t)}]</a>`});
     const cited=d.sources.filter(s=>used.has(s.n));
-    $('#askout').innerHTML=head+`<p class="ans">${html}</p><p class="ailabel">AI-generated summary of meeting transcripts. Check it against the linked video, the official record.</p>`+
+    $('#askout').innerHTML=head+`<p class="ans">${html}</p>${d.verdict?'':'<p class="ailabel">AI-generated summary of meeting transcripts. Check it against the linked video, the official record.</p>'}`+
       (cited.length?`<details class="srcs"><summary>See the ${cited.length} cited passage${cited.length===1?'':'s'}</summary>${cited.map(s=>`<div class="src"><b><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}, ${fmt(s.t)}</a></b><p>${esc(s.text.slice(0,600))}${s.text.length>600?'…':''}</p></div>`).join('')}</details>`:'');
   }catch(e){$('#askout').innerHTML=head+'<p class="askerr">Could not reach the question service. Keyword search still works.</p>'}
   finally{go.disabled=false;$('#askstate').textContent=''}

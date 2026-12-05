@@ -225,6 +225,7 @@ async function ask(request, env) {
     return json({
       answer: `I can't judge whether ${judged}. I can look up what was said at a specific meeting or about a specific topic, like the budget or a policy vote. You can also search any phrase in the keyword box above.`,
       sources: [],
+      verdict: true,
       remaining,
     });
   }
