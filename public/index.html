@@ -198,9 +198,16 @@ async function load(){
 }
 
 function buildRx(q){
-  const toks=q.toLowerCase().match(/[a-z0-9']+/g);if(!toks)return null;
-  const parts=toks.map(t=>{t=t.replace(/'/g,"['’]?");if(t.length>3){const base=t.replace(/(es|s)$/,'');return base+'(?:s|es)?'}return t});
-  return new RegExp('(?<![a-z0-9])'+parts.join("[^a-z0-9]+")+'(?![a-z0-9])','g');
+  // Flexible about spaces and hyphens: "dashcam", "dash cam" and "dash-cam" all match each other.
+  const toks=q.toLowerCase().replace(/’/g,"'").match(/[a-z0-9']+/g);if(!toks)return null;
+  const ch=c=>c==="'"?"['’]?":c;
+  const parts=toks.map(t=>{
+    let base=t,suf='';
+    if(t.length>3){base=t.replace(/(es|s)$/,'');suf='(?:s|es)?'}
+    const body=base.replace(/'/g,'').length>=5?[...base].map(ch).join('[ -]?'):[...base].map(ch).join('');
+    return body+suf;
+  });
+  return new RegExp('(?<![a-z0-9])'+parts.join("[^a-z0-9]{0,4}")+'(?![a-z0-9])','g');
 }
 function segAt(off,p){let lo=0,hi=off.length-1;while(lo<hi){const mid=(lo+hi+1)>>1;if(off[mid]<=p)lo=mid;else hi=mid-1}return lo}
 
