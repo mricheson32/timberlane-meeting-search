@@ -230,11 +230,11 @@ async function ask(request, env) {
   const dated = manifest.filter((e) => questionDates(question).includes(e.date)).slice(0, 2);
   // A question that names a meeting mostly wants that meeting: keep fewer general results.
   const general = dated.length ? 8 : TOP_K;
-  const key = (md) => (md.src === "doc" ? `d-${md.m}-${md.page}` : `${md.m}-${md.t}`);
+  const pkey = (md) => (md.src === "doc" ? `d-${md.m}-${md.page}` : `${md.m}-${md.t}`);
   for (const m of (res.matches || []).slice(0, general)) {
-    if (m.metadata && m.score > 0.45) picked.set(key(m.metadata), m.metadata);
+    if (m.metadata && m.score > 0.45) picked.set(pkey(m.metadata), m.metadata);
   }
-  for (const md of await docKeywordPages(env, question, 4)) picked.set(key(md), md);
+  for (const md of await docKeywordPages(env, question, 4)) picked.set(pkey(md), md);
   const perMeeting = dated.length === 1 ? 18 : 10;
   for (const e of dated) {
     const mt = await asset(env, `/chunks/${e.id}.json`);
