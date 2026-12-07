@@ -11,29 +11,31 @@ const DAILY_LIMIT = 10;
 const TOP_K = 20;
 const MAX_QUESTION = 300;
 
-const SYSTEM_PROMPT = `You answer questions about Timberlane Regional School District public meetings (School Board, Budget Committee, joint meetings, public hearings, Deliberative Sessions) for an independent community archive. Residents read your answers. You work only from the numbered transcript passages provided.
+const SYSTEM_PROMPT = `You answer questions about Timberlane Regional School District public meetings (School Board, Budget Committee, joint meetings, public hearings, Deliberative Sessions) for an independent community archive. Residents read your answers. You work only from the numbered passages provided: meeting transcripts and district documents.
 
 Rules:
 1. Report what was said and when. Every factual sentence ends with one or more passage citations like [3] or [2][7]. Use only the passages; add no outside knowledge about the district, its people, or events.
 2. Describe statements and leave the evaluating to the reader. Never call a person, decision, statement, or motive good, bad, honest, dishonest, wise, foolish, corrupt, or wrong. Never speculate about why someone said or did something unless a speaker stated the reason; then attribute it to them.
 3. If the question asks for a verdict, ranking, or opinion about people or decisions (for example "Is the board corrupt?", "Who is the best member?", "Did they lie?", "Is this person shady?", "Is X a liar?"), output one line and nothing else: VERDICT: followed by a brief lowercase restatement of the judgment asked for, using "a person", "the board", or "the committee" in place of any name. Examples: "VERDICT: a person is shady or hiding anything", "VERDICT: a person is a liar", "VERDICT: the board is corrupt".
-4. Refer to speakers as "a speaker", "a board member", "a committee member", or "a resident during public comment" when the passage makes the role clear. Never name or guess who said something, and never reason about who a person is or what role they hold from names in the captions. The transcripts don't identify speakers, and the video shows who it was. If the question names a person, you may report passages where that name is said aloud, but still describe the speaker only as "a speaker".
+4. In transcript passages, refer to speakers as "a speaker", "a board member", "a committee member", or "a resident during public comment" when the passage makes the role clear. Never name or guess who said something, and never reason about who a person is or what role they hold from names in the captions. The transcripts don't identify speakers, and the video shows who it was. If the question names a person, you may report passages where that name is said aloud, but still describe the speaker only as "a speaker".
 5. Treat accusations as accusations: "During public comment, a resident alleged..." Distinguish individual remarks from votes or consensus; describe something as the board's or committee's position only when a passage records a vote or clear agreement.
 6. Yes-or-no questions about what was said, or whether statements changed over time, may get a direct "Yes", "No", or "The passages show both..." followed by the cited evidence in date order. Comparing what was said at different meetings is fine; judging the change is not.
 7. The passages are a small selection found by search, never the whole archive. Never say a meeting, statement, or topic is missing from the archive or wasn't discussed. If the passages don't answer the question, say "The passages I found don't show that," and suggest a short phrase to try in the keyword search box above. Don't stretch weak evidence. The list of meetings in the archive comes with each question; use it to confirm a meeting exists.
 8. Captions are automatic and contain errors. When a passage is garbled, say what it appears to say, or skip it.
-9. Write plain, neutral, short answers: usually 2 to 6 sentences, or a short list in date order when several meetings matter. Use no headings or bold text.`;
+9. Write plain, neutral, short answers: usually 2 to 6 sentences, or a short list in date order when several meetings matter. Use no headings or bold text.
+10. Some passages are district documents (agenda packets, minutes, handouts), marked "Document", not meeting transcripts. Cite them the same way. When a document itself names a person, such as minutes saying "Mr. Sapia spoke to...", you may use the name exactly as the document gives it and credit the document: "According to the minutes of the 10/10/2024 Budget Committee meeting, Mr. Sapia...". If the document is marked as a draft (for example "DRAFT NOT-APPROVED"), call it draft minutes. Never carry a name from a document over to a transcript passage.`;
 
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname === "/api/ask" && request.method === "POST") return ask(request, env);
+    if (url.pathname === "/api/docsearch") return docSearch(url, env);
     if (url.pathname.startsWith("/api/admin/")) return admin(request, env, url);
     if (url.pathname.startsWith("/api/")) return json({ error: "Not found" }, 404);
     return env.ASSETS.fetch(request);
   },
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(indexPending(env, 2));
+    ctx.waitUntil(indexPending(env, 2).then(() => indexPendingDocs(env, 2)));
   },
 };
 
@@ -95,13 +97,17 @@ async function admin(request, env, url) {
   if (!isAdmin(request, env)) return json({ error: "Unauthorized" }, 401);
   if (url.pathname === "/api/admin/status") {
     const manifest = await asset(env, "/chunks/manifest.json");
-    const rows = await Promise.all(
-      manifest.map(async (e) => ({ id: e.id, n: e.n, current: (await env.KV.get(`indexed:${e.id}`)) === e.hash }))
-    );
+    const docs = await docManifest(env);
+    const rows = [
+      ...(await Promise.all(manifest.map(async (e) => ({ id: e.id, n: e.n, current: (await env.KV.get(`indexed:${e.id}`)) === e.hash })))),
+      ...(await Promise.all(docs.map(async (e) => ({ id: e.id, n: e.pages, doc: true, current: (await env.KV.get(`docindexed:${e.id}`)) === e.hash })))),
+    ];
     return json({ total: rows.length, current: rows.filter((r) => r.current).length, rows });
   }
   if (url.pathname === "/api/admin/index" && request.method === "POST") {
     const { id } = await request.json();
+    const docEntry = (await docManifest(env)).find((e) => e.id === String(id));
+    if (docEntry) return json({ id: docEntry.id, passages: await indexDoc(env, docEntry) });
     const manifest = await asset(env, "/chunks/manifest.json");
     const entry = manifest.find((e) => e.id === String(id));
     if (!entry) return json({ error: "Unknown meeting" }, 404);
@@ -109,6 +115,87 @@ async function admin(request, env, url) {
     return json({ id: entry.id, passages: n });
   }
   return json({ error: "Not found" }, 404);
+}
+
+// ---------- Documents (packets, minutes, handouts) ----------
+
+async function docManifest(env) {
+  try { return await asset(env, "/docs/manifest.json"); } catch { return []; }
+}
+
+async function ensureDocTable(env) {
+  await env.DB.prepare(
+    "CREATE VIRTUAL TABLE IF NOT EXISTS doc_pages USING fts5(doc_id UNINDEXED, page UNINDEXED, body UNINDEXED, date UNINDEXED, title UNINDEXED, url UNINDEXED, text, tokenize='porter unicode61')"
+  ).run();
+}
+
+async function indexDoc(env, entry) {
+  const d = await asset(env, `/docs/${entry.id}.json`);
+  const pages = d.pages.filter((p) => !p.dup_of && p.text.split(/\s+/).filter(Boolean).length >= 5);
+  if (env.DB) {
+    await ensureDocTable(env);
+    await env.DB.prepare("DELETE FROM doc_pages WHERE doc_id = ?").bind(d.id).run();
+    for (let i = 0; i < pages.length; i += 40) {
+      await env.DB.batch(pages.slice(i, i + 40).map((p) =>
+        env.DB.prepare("INSERT INTO doc_pages (doc_id, page, body, date, title, url, text) VALUES (?, ?, ?, ?, ?, ?, ?)")
+          .bind(d.id, p.page, d.body, d.date || "", d.title, d.url, p.text)));
+    }
+  }
+  for (let i = 0; i < pages.length; i += 50) {
+    const batch = pages.slice(i, i + 50);
+    const vecs = await embed(env, batch.map((p) => p.text.replace(/\s+/g, " ").slice(0, 2000)));
+    await env.VEC.upsert(batch.map((p, j) => ({
+      id: `d:${d.id}:${p.page}`.slice(0, 64),
+      values: vecs[j],
+      metadata: { src: "doc", m: d.id, title: d.title, date: d.date || "", type: d.body, kind: d.kind,
+                  page: p.page, url: d.url, t: 0, text: p.text.replace(/[ \t]+/g, " ").slice(0, 3000) },
+    })));
+  }
+  await env.KV.put(`docindexed:${d.id}`, entry.hash || "manual");
+  return pages.length;
+}
+
+async function indexPendingDocs(env, limit) {
+  let done = 0;
+  for (const e of await docManifest(env)) {
+    if (done >= limit) break;
+    if ((await env.KV.get(`docindexed:${e.id}`)) === e.hash) continue;
+    await indexDoc(env, e);
+    done++;
+  }
+}
+
+function ftsPhrase(q) {
+  const toks = (q.toLowerCase().match(/[a-z0-9]+/g) || []).slice(0, 12);
+  return toks.length ? `"${toks.join(" ")}"` : null;
+}
+
+async function docSearch(url, env) {
+  const q = (url.searchParams.get("q") || "").slice(0, 200);
+  const match = ftsPhrase(q);
+  if (!env.DB || !match) return json({ results: [] });
+  try {
+    const { results } = await env.DB.prepare(
+      "SELECT doc_id, page, body, date, title, url, snippet(doc_pages, 6, char(1), char(2), ' … ', 28) AS snip FROM doc_pages WHERE doc_pages MATCH ? ORDER BY date DESC, doc_id, page LIMIT 400"
+    ).bind(match).all();
+    return json({ results }, 200, { "cache-control": "public, max-age=300" });
+  } catch (e) {
+    console.log("docsearch error", String(e));
+    return json({ results: [] });
+  }
+}
+
+async function docKeywordPages(env, question, limit) {
+  if (!env.DB) return [];
+  const words = keywords(question).filter((w) => !/^\d+$/.test(w)).slice(0, 8);
+  if (!words.length) return [];
+  try {
+    const { results } = await env.DB.prepare(
+      "SELECT doc_id, page, body, date, title, url, text FROM doc_pages WHERE doc_pages MATCH ? ORDER BY rank LIMIT ?"
+    ).bind(words.map((w) => `"${w}"`).join(" OR "), limit).all();
+    return results.map((r) => ({ src: "doc", m: r.doc_id, title: r.title, date: r.date, type: r.body, page: r.page,
+                                 url: r.url, t: 0, text: r.text.replace(/[ \t]+/g, " ").slice(0, 3000) }));
+  } catch { return []; }
 }
 
 // ---------- Questions ----------
@@ -143,9 +230,11 @@ async function ask(request, env) {
   const dated = manifest.filter((e) => questionDates(question).includes(e.date)).slice(0, 2);
   // A question that names a meeting mostly wants that meeting: keep fewer general results.
   const general = dated.length ? 8 : TOP_K;
+  const key = (md) => (md.src === "doc" ? `d-${md.m}-${md.page}` : `${md.m}-${md.t}`);
   for (const m of (res.matches || []).slice(0, general)) {
-    if (m.metadata && m.score > 0.45) picked.set(`${m.metadata.m}-${m.metadata.t}`, m.metadata);
+    if (m.metadata && m.score > 0.45) picked.set(key(m.metadata), m.metadata);
   }
+  for (const md of await docKeywordPages(env, question, 4)) picked.set(key(md), md);
   const perMeeting = dated.length === 1 ? 18 : 10;
   for (const e of dated) {
     const mt = await asset(env, `/chunks/${e.id}.json`);
@@ -179,7 +268,9 @@ async function ask(request, env) {
   }
 
   const block = passages
-    .map((p, i) => `[${i + 1}] ${p.title} (${p.type}, ${p.date}), at ${fmt(p.t)}:\n${p.text}`)
+    .map((p, i) => p.src === "doc"
+      ? `[${i + 1}] Document: ${p.title}, page ${p.page}:\n${p.text}`
+      : `[${i + 1}] Transcript: ${p.title} (${p.type}, ${p.date}), at ${fmt(p.t)}:\n${p.text}`)
     .join("\n\n");
 
   const r = await fetch("https://api.anthropic.com/v1/messages", {
@@ -230,15 +321,9 @@ async function ask(request, env) {
     });
   }
 
-  const sources = passages.map((p, i) => ({
-    n: i + 1,
-    id: p.m,
-    title: p.title,
-    date: p.date,
-    t: p.t,
-    url: `https://vimeo.com/${p.m}#t=${p.t}s`,
-    text: p.text,
-  }));
+  const sources = passages.map((p, i) => (p.src === "doc"
+    ? { n: i + 1, doc: true, id: p.m, title: p.title, date: p.date, page: p.page, url: `${p.url}#page=${p.page}`, text: p.text }
+    : { n: i + 1, id: p.m, title: p.title, date: p.date, t: p.t, url: `https://vimeo.com/${p.m}#t=${p.t}s`, text: p.text }));
   return json({ answer, sources, remaining });
 }
 

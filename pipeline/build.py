@@ -103,7 +103,9 @@ def main():
     write_export(meetings, missing)
     shutil.copyfile(p("corrections.tsv"), p("public", "corrections.tsv"))
     n_chunks = write_chunks(meetings, rules)
+    n_docs, n_pages, n_dupes = write_documents()
     print(f"{len(meetings)} meetings with transcripts, {len(missing)} without, {fixes} name fixes, {n_chunks} passages")
+    print(f"{n_docs} documents, {n_pages} pages ({n_dupes} repeated pages shown once)")
 
 
 SITE = "https://timberlanemeetingsearch.com"
@@ -146,6 +148,61 @@ def write_export(meetings, missing):
     }
     with open(p("public", "export", "meetings.json"), "w", encoding="utf-8") as fh:
         json.dump(doc, fh, ensure_ascii=False, indent=1)
+
+
+def doc_title(d):
+    label = d.get("label", "")
+    kind = "minutes" if d["kind"] == "minutes" else ("agenda" if re.search(r"agenda(?!.*packet)", label, re.I) and len(d.get("pages", [])) <= 2 else "packet")
+    extra = []
+    if re.search(r"updated", label, re.I): extra.append("updated")
+    if re.search(r"organizational", label, re.I): extra.append("organizational meeting")
+    elif re.search(r"reg(ular)?\s*meeting", label, re.I): extra.append("regular meeting")
+    if re.search(r"public\s*hearing", label, re.I) and not d.get("date"): extra.append("public hearing")
+    tail = f" ({', '.join(extra)})" if extra else ""
+    if d.get("date"):
+        y, m, dd = d["date"].split("-")
+        return f"{d['body']} {kind}, {int(m)}/{int(dd)}/{y}{tail}"
+    name = re.sub(r"\.pdf$", "", label, flags=re.I)
+    name = re.sub(r"(?<=[a-z])(?=[A-Z])|(?<=\d)(?=[A-Za-z])|(?<=[A-Za-z])(?=\d{4})", " ", name)
+    return f"{d['body']}: {name}"
+
+
+def write_documents():
+    """Packets and minutes: public/docs/manifest.json plus one page file per document.
+
+    A page whose text already appeared in an earlier document is kept but marked
+    dup_of, so search shows it once. Document text is published as extracted.
+    """
+    src = p("documents")
+    out_dir = p("public", "docs")
+    os.makedirs(out_dir, exist_ok=True)
+    files = sorted(f for f in glob.glob(os.path.join(src, "*.json")) if not f.endswith("catalog.json"))
+    docs = [json.load(open(f, encoding="utf-8")) for f in files]
+    docs.sort(key=lambda d: (d.get("date") or "9999", d["id"]))  # oldest first, so the first copy wins
+    first, manifest, pages_total, dupes = {}, [], 0, 0
+    for d in docs:
+        pages = []
+        for pg in d["pages"]:
+            words = len(pg["text"].split())
+            rec = {"page": pg["page"], "text": pg["text"]}
+            if words >= 15 and pg["hash"] in first:
+                rec["dup_of"] = first[pg["hash"]]
+                dupes += 1
+            elif words >= 15:
+                first[pg["hash"]] = f"{d['id']}#{pg['page']}"
+            pages.append(rec)
+        pages_total += len(pages)
+        meta = {"id": d["id"], "title": doc_title(d), "body": d["body"], "kind": d["kind"],
+                "date": d.get("date", ""), "url": d["url"], "pages": len(pages)}
+        body = json.dumps({**meta, "pages": pages}, ensure_ascii=False, separators=(",", ":"))
+        with open(os.path.join(out_dir, f"{d['id']}.json"), "w", encoding="utf-8") as fh:
+            fh.write(body)
+        meta["hash"] = hashlib.sha1(body.encode("utf-8")).hexdigest()[:12]
+        manifest.append(meta)
+    manifest.sort(key=lambda m: m["date"] or "", reverse=True)
+    with open(os.path.join(out_dir, "manifest.json"), "w", encoding="utf-8") as fh:
+        json.dump(manifest, fh, separators=(",", ":"))
+    return len(docs), pages_total, dupes
 
 
 def fix(text, rules):

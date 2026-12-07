@@ -54,7 +54,7 @@ form button,#askgo{font:600 17px "Source Sans 3",sans-serif;padding:0 22px;min-h
     <div class="panels" id="panels">
       <section class="panel" aria-labelledby="kwh">
         <h2 id="kwh">Search for a word or phrase</h2>
-        <p class="how">Find every time it was said in these meetings. Exact results, newest first, with a link to each moment.</p>
+        <p class="how">Find every time it was said in these meetings, plus the district's meeting packets and minutes. Exact results, newest first, with a link to each moment or page.</p>
         <span class="limit soft">Unlimited searches</span>
         <form id="f" role="search">
           <label for="q" style="position:absolute;left:-9999px">Search the transcripts</label>
@@ -101,6 +101,14 @@ form button,#askgo{font:600 17px "Source Sans 3",sans-serif;padding:0 22px;min-h
 .src b{display:block;font-weight:600}
 .src p{margin:4px 0 0;color:var(--muted)}
 .askerr{color:var(--maroon);font-weight:600;margin:0}
+.docs{margin-top:30px;padding-top:6px;border-top:2px solid var(--line)}
+.docs h2{font-size:clamp(24px,3.5vw,30px);margin:16px 0 4px}
+.docintro{color:var(--muted);margin:0 0 6px}
+.dpg{display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px;padding:12px 18px;border-top:1px solid var(--line)}
+.dpg:first-of-type{border-top:0}
+.dpg a.pg{font:600 15px "Source Sans 3",sans-serif;white-space:nowrap;text-decoration:none}
+.dpg p{margin:0;white-space:pre-line}
+@media(max-width:600px){.dpg{grid-template-columns:minmax(0,1fr);gap:2px}}
 .csvrow{margin:12px 0 0}
 .csv{font:600 15px "Source Sans 3",sans-serif;min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--paper);color:var(--maroon);cursor:pointer}
 .nudge{margin:10px 0 0;font-size:15px}
@@ -110,6 +118,7 @@ form button,#askgo{font:600 17px "Source Sans 3",sans-serif;padding:0 22px;min-h
   <div class="status" id="status">Loading transcripts…</div>
   <section class="summary" id="summary" hidden></section>
   <section id="results"></section>
+  <section id="docres" aria-live="polite"></section>
 </main>
 
 <style>
@@ -159,7 +168,7 @@ footer summary{cursor:pointer;color:var(--maroon);font-weight:600;min-height:36p
     <li>Answers describe statements and leave the evaluating to you. They never call a person, decision, or statement good, bad, honest, or wrong.</li>
     <li>Questions that ask for a verdict, such as "Is the board corrupt?" or "Who's the best member?", get a polite decline and an offer to search the topic instead.</li>
     <li>Allegations made in a meeting appear as allegations, credited to "a speaker" or "a resident during public comment."</li>
-    <li>Answers refer to "a speaker." The video shows who said it.</li>
+    <li>Answers refer to "a speaker." The video shows who said it. When an answer cites meeting minutes, it may name people exactly as the minutes do, and says so.</li>
     <li>When the transcripts don't cover a question, the answer says so.</li>
   </ul>
 
@@ -216,6 +225,24 @@ function buildRx(q){
 }
 function segAt(off,p){let lo=0,hi=off.length-1;while(lo<hi){const mid=(lo+hi+1)>>1;if(off[mid]<=p)lo=mid;else hi=mid-1}return lo}
 
+let docSeq=0;
+async function searchDocs(q){
+  const seq=++docSeq;$('#docres').innerHTML='';last.docs=[];
+  try{
+    const r=await fetch('/api/docsearch?q='+encodeURIComponent(q));const d=await r.json();
+    if(seq!==docSeq)return;last.docs=d.results||[];renderDocs();
+  }catch(e){}
+}
+function renderDocs(){
+  const all=(last.docs||[]).filter(r=>typeFilter==='All'||r.body===typeFilter);
+  if(!all.length){$('#docres').innerHTML='';return}
+  const groups=new Map();for(const r of all){if(!groups.has(r.doc_id))groups.set(r.doc_id,[]);groups.get(r.doc_id).push(r)}
+  const snip=t=>esc(t).replace(/\u0001/g,'<mark>').replace(/\u0002/g,'</mark>');
+  $('#docres').innerHTML=`<div class="docs"><h2>In meeting documents (${all.length} page${all.length===1?'':'s'})</h2><p class="docintro">Agenda packets, minutes and handouts posted by the district. Each page number opens the district's PDF at that page.</p>`+
+    [...groups.values()].map(rows=>{const f=rows[0];return `<article class="mtg"><header><h3><a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.title)}</a></h3><span class="meta">${rows.length} page${rows.length===1?'':'s'}</span></header>`+
+      rows.slice(0,MAX_SHOW).map(r=>`<div class="dpg"><a class="pg" href="${esc(r.url)}#page=${r.page}" target="_blank" rel="noopener">p. ${r.page}</a><p>${snip(r.snip)}</p></div>`).join('')+
+      (rows.length>MAX_SHOW?`<p class="nudge" style="padding:0 18px 12px">${rows.length-MAX_SHOW} more page${rows.length-MAX_SHOW===1?'':'s'}: ${rows.slice(MAX_SHOW).map(r=>`<a href="${esc(r.url)}#page=${r.page}" target="_blank" rel="noopener">p. ${r.page}</a>`).join(', ')}</p>`:'')+'</article>'}).join('')+'</div>';
+}
 function search(q){
   const rx=buildRx(q);if(!rx)return;
   $('#askout').innerHTML='';
@@ -226,7 +253,7 @@ function search(q){
     if(hits.length){res.push({m,hits});total+=hits.length}
   }
   const close=closeMatches(q,new Map(res.map(r=>[r.m.id,new Set(r.hits)])));
-  last={q,rx,res,total,close:close.hits,closeRx:close.rx};typeFilter='All';render();
+  last={q,rx,res,total,close:close.hits,closeRx:close.rx,docs:[]};typeFilter='All';render();searchDocs(q);
 }
 
 // ---------- Close matches: most of the search words near each other, any order ----------
@@ -313,6 +340,7 @@ function downloadCsv(){
   const add=(kind,m,i)=>{const [t,text]=m.s[i];rows.push([kind,m.date,m.title,m.type,fmt(t),`https://vimeo.com/${m.id}#t=${t}s`,text])};
   for(const r of res.filter(r=>typeFilter==='All'||r.m.type===typeFilter))for(const i of r.hits)add('Exact',r.m,i);
   for(const h of (last.close||[]).filter(h=>typeFilter==='All'||h.m.type===typeFilter))add('Close',h.m,h.seg);
+  for(const r of (last.docs||[]).filter(r=>typeFilter==='All'||r.body===typeFilter))rows.push(['Document',r.date,r.title,r.body,'p. '+r.page,r.url+'#page='+r.page,r.snip.replace(/[\u0001\u0002]/g,'').replace(/\s+/g,' ').trim()]);
   const csv='\ufeff'+rows.map(r=>r.map(cell).join(',')).join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
   a.download='timberlane-search-'+q.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)+'.csv';
@@ -330,7 +358,7 @@ document.addEventListener('click',e=>{
   const tip=e.target.closest('.tips button');if(tip&&!$('#q').disabled){$('#q').value=tip.dataset.q;search(tip.dataset.q);return}
   if(e.target.closest('.csv')){downloadCsv();return}
   const ta=e.target.closest('.toask');if(ta){$('#askq').value=last.q;$('#askpanel').scrollIntoView({behavior:'smooth',block:'center'});$('#askq').focus();return}
-  const chip=e.target.closest('.chip');if(chip){typeFilter=chip.dataset.t;render();return}
+  const chip=e.target.closest('.chip');if(chip){typeFilter=chip.dataset.t;render();renderDocs();return}
   const more=e.target.closest('.more');if(more){const h=more.closest('.hit');const m=MEETINGS.find(x=>x.id===h.dataset.m);h.outerHTML=hitHtml(m,+h.dataset.i,MORE,h.closest('.close')?last.closeRx:last.rx).replace('Show more context','Show even more');return}
   const all=e.target.closest('.showall');if(all){const r=last.res.find(x=>x.m.id===all.dataset.m);all.insertAdjacentHTML('beforebegin',r.hits.slice(MAX_SHOW).map(i=>hitHtml(r.m,i,CTX,last.rx)).join(''));all.remove()}
 });
@@ -347,7 +375,7 @@ let adminTok=null;try{adminTok=sessionStorage.getItem('trsdAdmin')}catch(e){}
 async function askQ(){
   const q=$('#askq').value.trim();if(q.length<4)return;
   const go=$('#askgo');go.disabled=true;$('#askstate').textContent='Reading the transcripts…';
-  $('#summary').hidden=true;$('#results').innerHTML='';$('#status').textContent='';
+  $('#summary').hidden=true;$('#results').innerHTML='';$('#docres').innerHTML='';docSeq++;$('#status').textContent='';
   const head=`<h2>Answer</h2><p class="askedq">You asked: “${esc(q)}”</p>`;
   $('#askout').innerHTML=head+'<p class="ailabel">Reading the transcripts…</p>';$('#askout').scrollIntoView({behavior:'smooth',block:'start'});
   try{
@@ -359,10 +387,11 @@ async function askQ(){
     const byN=new Map(d.sources.map(s=>[s.n,s]));
     const used=new Set();
     const html=esc(d.answer).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^#+\s*/gm,'').replace(/\[(\d+)\]/g,(m,n)=>{const s=byN.get(+n);if(!s)return '';used.add(+n);
+      if(s.doc)return `<a href="${esc(s.url)}" target="_blank" rel="noopener" title="${esc(s.title)}, page ${s.page}">[${esc(s.title.replace(/^(School Board|Budget Committee)\s*:?\s*/,''))}, p. ${s.page}]</a>`;
       return `<a href="${esc(s.url)}" target="_blank" rel="noopener" title="${esc(s.title)} at ${fmt(s.t)}">[${fmtDate(s.date)}, ${fmt(s.t)}]</a>`});
     const cited=d.sources.filter(s=>used.has(s.n));
     $('#askout').innerHTML=head+`<p class="ans">${html}</p>${d.verdict?'':'<p class="ailabel">AI-generated summary of meeting transcripts. Check it against the linked video, the official record.</p>'}`+
-      (cited.length?`<details class="srcs"><summary>See the ${cited.length} cited passage${cited.length===1?'':'s'}</summary>${cited.map(s=>`<div class="src"><b><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}, ${fmt(s.t)}</a></b><p>${esc(s.text.slice(0,600))}${s.text.length>600?'…':''}</p></div>`).join('')}</details>`:'');
+      (cited.length?`<details class="srcs"><summary>See the ${cited.length} cited passage${cited.length===1?'':'s'}</summary>${cited.map(s=>`<div class="src"><b><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}, ${s.doc?'page '+s.page:fmt(s.t)}</a></b><p>${esc(s.text.slice(0,600))}${s.text.length>600?'…':''}</p></div>`).join('')}</details>`:'');
   }catch(e){$('#askout').innerHTML=head+'<p class="askerr">Could not reach the question service. Keyword search still works.</p>'}
   finally{go.disabled=false;$('#askstate').textContent=''}
 }

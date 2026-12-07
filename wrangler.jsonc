@@ -17,7 +17,8 @@
   "ai": { "binding": "AI" },
   "vectorize": [{ "binding": "VEC", "index_name": "trsd-transcripts" }],
   "kv_namespaces": [{ "binding": "KV", "id": "b12e5548c99c41b3889e5270c13b261d" }],
-  // Hourly: index any new or changed meetings (two per run).
+  "d1_databases": [{ "binding": "DB", "database_name": "trsd-docs", "database_id": "5341b283-ad46-429c-a74d-615b2d4b8608" }],
+  // Hourly: index any new or changed meetings and documents (two of each per run).
   "triggers": { "crons": ["17 * * * *"] },
   // Model for answers. Secrets ANTHROPIC_API_KEY and ADMIN_TOKEN live in the Cloudflare dashboard.
   "vars": { "MODEL": "claude-haiku-5-5" },
