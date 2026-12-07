@@ -230,11 +230,13 @@ async function searchDocs(q){
   const seq=++docSeq;$('#docres').innerHTML='';last.docs=[];
   try{
     const r=await fetch('/api/docsearch?q='+encodeURIComponent(q));const d=await r.json();
-    if(seq!==docSeq)return;last.docs=d.results||[];renderDocs();
+    if(seq!==docSeq)return;last.docs=d.results||[];if(last.docs.length)render();renderDocs();
   }catch(e){}
 }
+const DOCS='Meeting Packets';
+const docShown=r=>typeFilter==='All'||typeFilter===DOCS||r.body===typeFilter;
 function renderDocs(){
-  const all=(last.docs||[]).filter(r=>typeFilter==='All'||r.body===typeFilter);
+  const all=(last.docs||[]).filter(docShown);
   if(!all.length){$('#docres').innerHTML='';return}
   const groups=new Map();for(const r of all){if(!groups.has(r.doc_id))groups.set(r.doc_id,[]);groups.get(r.doc_id).push(r)}
   const snip=t=>esc(t).replace(/\u0001/g,'<mark>').replace(/\u0002/g,'</mark>');
@@ -325,8 +327,15 @@ function render(){
   if(!total){s.innerHTML=`<h2>No exact matches for “${esc(q)}”</h2><p>${last.close.length?'Close matches with similar wording are below. ':''}The captions may have misheard it. Try a shorter phrase or a single key word.</p>`+(last.close.length?csvBtn():'')+nudge(q);$('#results').innerHTML=closeHtml();return}
   const chrono=[...MEETINGS].sort((a,b)=>a.date<b.date?-1:1);const byId=new Map(res.map(r=>[r.m.id,r.hits.length]));
   const mx=Math.max(...byId.values());
+  const nDocs=(last.docs||[]).length;
+  const chips=TYPES.filter(t=>t==='All'||counts[t]).map(t=>`<button class="chip" type="button" data-t="${t}" aria-pressed="${t===typeFilter}">${t} ${t==='All'?total:counts[t]}</button>`).join('')+
+    (nDocs?`<button class="chip" type="button" data-t="${DOCS}" aria-pressed="${typeFilter===DOCS}">${DOCS} ${nDocs}</button>`:'');
+  if(typeFilter===DOCS){
+    s.innerHTML=`<h2>${nDocs.toLocaleString()} page${nDocs===1?'':'s'} in meeting packets mention “${esc(q)}”</h2><div class="filters">${chips}</div>`+csvBtn();
+    $('#results').innerHTML='';return;
+  }
   s.innerHTML=`<h2>${shown.toLocaleString()} mention${shown===1?'':'s'} of “${esc(q)}” in ${list.length} meeting${list.length===1?'':'s'}</h2>
-  <div class="filters">${TYPES.filter(t=>t==='All'||counts[t]).map(t=>`<button class="chip" type="button" data-t="${t}" aria-pressed="${t===typeFilter}">${t} ${t==='All'?total:counts[t]}</button>`).join('')}</div>
+  <div class="filters">${chips}</div>
   <div class="tl" aria-label="Mentions per meeting over time">${chrono.map(m=>byId.has(m.id)&&(typeFilter==='All'||m.type===typeFilter)?`<a href="#m${esc(m.id)}" title="${esc(m.title)}: ${byId.get(m.id)}" style="height:${Math.max(6,byId.get(m.id)/mx*100)}%"></a>`:'<span></span>').join('')}</div>
   <div class="tlx"><span>${fmtDate(chrono[0].date)}</span><span>Mentions per meeting</span><span>${fmtDate(chrono[chrono.length-1].date)}</span></div>`+csvBtn()+nudge(q);
   $('#results').innerHTML=list.map(({m,hits})=>`<article class="mtg" id="m${esc(m.id)}"><header><h3><a href="https://vimeo.com/${esc(m.id)}" target="_blank" rel="noopener">${esc(m.title)}</a></h3><span class="meta">${esc(m.type)} · ${hits.length} mention${hits.length===1?'':'s'}</span></header>
@@ -340,7 +349,7 @@ function downloadCsv(){
   const add=(kind,m,i)=>{const [t,text]=m.s[i];rows.push([kind,m.date,m.title,m.type,fmt(t),`https://vimeo.com/${m.id}#t=${t}s`,text])};
   for(const r of res.filter(r=>typeFilter==='All'||r.m.type===typeFilter))for(const i of r.hits)add('Exact',r.m,i);
   for(const h of (last.close||[]).filter(h=>typeFilter==='All'||h.m.type===typeFilter))add('Close',h.m,h.seg);
-  for(const r of (last.docs||[]).filter(r=>typeFilter==='All'||r.body===typeFilter))rows.push(['Document',r.date,r.title,r.body,'p. '+r.page,r.url+'#page='+r.page,r.snip.replace(/[\u0001\u0002]/g,'').replace(/\s+/g,' ').trim()]);
+  for(const r of (last.docs||[]).filter(docShown))rows.push(['Document',r.date,r.title,r.body,'p. '+r.page,r.url+'#page='+r.page,r.snip.replace(/[\u0001\u0002]/g,'').replace(/\s+/g,' ').trim()]);
   const csv='\ufeff'+rows.map(r=>r.map(cell).join(',')).join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
   a.download='timberlane-search-'+q.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)+'.csv';
