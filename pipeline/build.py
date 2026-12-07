@@ -159,6 +159,9 @@ def doc_title(d):
     elif re.search(r"reg(ular)?\s*meeting", label, re.I): extra.append("regular meeting")
     if re.search(r"public\s*hearing", label, re.I) and not d.get("date"): extra.append("public hearing")
     tail = f" ({', '.join(extra)})" if extra else ""
+    if d.get("date") and re.search(r"default\s*budget", label, re.I):
+        y, m, dd = d["date"].split("-")
+        return f"{d['body']}: Default Budget ({int(m)}/{int(dd)}/{y})"
     if d.get("date") and re.search(r"handout", label, re.I):
         y, m, dd = d["date"].split("-")
         name = re.sub(r"\.pdf$", "", label, flags=re.I)
