@@ -185,17 +185,38 @@ async function docSearch(url, env) {
   }
 }
 
+const DOC_STOP = new Set(["minutes", "minute", "packet", "packets", "document", "documents", "meeting", "meetings", "january", "february", "march", "april", "june", "july", "august", "september", "october", "november", "december"]);
+
+function questionMonth(q) {
+  const m = q.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)[a-z]*\.?,?\s+(\d{4})\b/i);
+  return m ? `${m[2]}-${String(MONTHS[m[1].toLowerCase()]).padStart(2, "0")}` : null;
+}
+
 async function docKeywordPages(env, question, limit) {
   if (!env.DB) return [];
-  const words = keywords(question).filter((w) => !/^\d+$/.test(w)).slice(0, 8);
+  const words = keywords(question).filter((w) => !/^\d+$/.test(w) && !DOC_STOP.has(w)).slice(0, 8);
   if (!words.length) return [];
+  const month = questionMonth(question);
+  const run = async (match, inMonth) => {
+    const sql = "SELECT doc_id, page, body, date, title, url, text FROM doc_pages WHERE doc_pages MATCH ?" +
+      (inMonth ? " AND date LIKE ?" : "") + " ORDER BY rank LIMIT ?";
+    const args = inMonth ? [match, `${month}%`, limit] : [match, limit];
+    return (await env.DB.prepare(sql).bind(...args).all()).results;
+  };
   try {
-    const { results } = await env.DB.prepare(
-      "SELECT doc_id, page, body, date, title, url, text FROM doc_pages WHERE doc_pages MATCH ? ORDER BY rank LIMIT ?"
-    ).bind(words.map((w) => `"${w}"`).join(" OR "), limit).all();
-    return results.map((r) => ({ src: "doc", m: r.doc_id, title: r.title, date: r.date, type: r.body, page: r.page,
+    const all = words.map((w) => `"${w}"`).join(" AND ");
+    const any = words.map((w) => `"${w}"`).join(" OR ");
+    // Strictest first: every key word, in the named month; then loosen step by step.
+    let rows = [];
+    for (const [match, inMonth] of [[all, !!month], [all, false], [any, !!month], [any, false]]) {
+      if (inMonth === false && match === all && !month && rows.length) break;
+      const got = await run(match, inMonth);
+      for (const r of got) if (!rows.some((x) => x.doc_id === r.doc_id && x.page === r.page)) rows.push(r);
+      if (rows.length >= limit) break;
+    }
+    return rows.slice(0, limit).map((r) => ({ src: "doc", m: r.doc_id, title: r.title, date: r.date, type: r.body, page: r.page,
                                  url: r.url, t: 0, text: r.text.replace(/[ \t]+/g, " ").slice(0, 3000) }));
-  } catch { return []; }
+  } catch (e) { console.log("doc keyword error", String(e)); return []; }
 }
 
 // ---------- Questions ----------
@@ -234,7 +255,7 @@ async function ask(request, env) {
   for (const m of (res.matches || []).slice(0, general)) {
     if (m.metadata && m.score > 0.45) picked.set(pkey(m.metadata), m.metadata);
   }
-  for (const md of await docKeywordPages(env, question, 4)) picked.set(pkey(md), md);
+  for (const md of await docKeywordPages(env, question, 6)) picked.set(pkey(md), md);
   const perMeeting = dated.length === 1 ? 18 : 10;
   for (const e of dated) {
     const mt = await asset(env, `/chunks/${e.id}.json`);
