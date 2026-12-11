@@ -4,11 +4,21 @@
  "about": "https://timberlanemeetingsearch.com/export/README.txt",
  "coverage": {
   "from": "2024-02-01",
-  "through": "2026-12-03"
+  "through": "2026-12-10"
  },
  "updates": "Twice a week (Wednesday and Friday mornings, US Eastern)",
  "corrections_url": "https://timberlanemeetingsearch.com/corrections.tsv",
  "meetings": [
+  {
+   "id": "1253385098",
+   "title": "Budget Committee 12/10/2026",
+   "date": "2026-12-10",
+   "type": "Budget Committee",
+   "vimeo_url": "https://vimeo.com/1253385098",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1253385098.json",
+   "segments": 2635,
+   "words": 19544
+  },
   {
    "id": "1252077025",
    "title": "SAU Public Hearing | TRSB Meeting 12/03/2026",
