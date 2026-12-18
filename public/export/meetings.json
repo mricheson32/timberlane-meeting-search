@@ -4,11 +4,21 @@
  "about": "https://timberlanemeetingsearch.com/export/README.txt",
  "coverage": {
   "from": "2024-02-01",
-  "through": "2026-12-10"
+  "through": "2026-12-17"
  },
  "updates": "Twice a week (Wednesday and Friday mornings, US Eastern)",
  "corrections_url": "https://timberlanemeetingsearch.com/corrections.tsv",
  "meetings": [
+  {
+   "id": "1253386950",
+   "title": "TRSB Meeting 12/17/2026",
+   "date": "2026-12-17",
+   "type": "School Board",
+   "vimeo_url": "https://vimeo.com/1253386950",
+   "transcript_url": "https://timberlanemeetingsearch.com/export/meetings/1253386950.json",
+   "segments": 4734,
+   "words": 37280
+  },
   {
    "id": "1253385098",
    "title": "Budget Committee 12/10/2026",
